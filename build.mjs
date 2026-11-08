@@ -182,7 +182,8 @@ function renderRoad(prefix) {
           <article class="sign" aria-labelledby="stop-${s.id}-name">
             ${s.destination ? '<p class="sign__flag hand">where the road is now</p>' : ""}
             <p class="sign__coords mono">${coords(s)}</p>
-            <h3 class="sign__place" id="stop-${s.id}-name">${esc(s.city)}<span>${esc(where)}</span></h3>
+            <h3 class="sign__place" id="stop-${s.id}-name">${esc(s.city)}</h3>
+            <p class="sign__where">${esc(where)}</p>
             <p class="sign__years mono">${s.to === "present" && isPh(s.from) ? '<mark class="ph">[ADD]</mark> to present' : ph(span(s.from, s.to))}</p>
             ${roles || `<p class="sign__note">${ph(s.note || "[ADD]")}</p>`}
             ${details}
@@ -230,6 +231,7 @@ function renderRoad(prefix) {
         <dl class="stats mono" aria-label="The road, measured">
           ${stats.map(([n, l]) => `<div><dt>${l}</dt><dd>${n}</dd></div>`).join("")}
         </dl>
+        <p class="survey__key mono">Distances are great-circle, between city centers. Years are time at the earlier stop.</p>
       </header>
     </div>
     <div class="road__map" data-panel="map">
@@ -239,7 +241,6 @@ function renderRoad(prefix) {
           ${items}
         </ol>
       </div>
-      <p class="wrap survey__key mono">Distances are great-circle, between city centers. Years are time at the earlier stop.</p>
     </div>
     <div class="road__ledger wrap" data-panel="ledger" hidden>
       <div class="ledger__scroll" tabindex="0" role="region" aria-label="Ledger, scrollable">
@@ -367,8 +368,8 @@ function renderWriting({ posts, source }) {
   const s = site.substack;
   const href = isPh(s.url) ? "#" : esc(s.url);
   const subscribe = isPh(s.url)
-    ? `<a class="btn btn--lavender" href="#writing">Subscribe</a> <mark class="ph">[SUBSTACK URL]</mark>`
-    : `<a class="btn btn--lavender" href="${href.replace(/\/$/, "")}/subscribe" rel="noopener">Subscribe on Substack</a>`;
+    ? `<a class="btn btn--primary" href="#writing">Subscribe</a> <mark class="ph">[SUBSTACK URL]</mark>`
+    : `<a class="btn btn--primary" href="${href.replace(/\/$/, "")}/subscribe" rel="noopener">Subscribe on Substack</a>`;
   const cards = posts.length
     ? posts
         .map((p) => {
@@ -387,7 +388,7 @@ function renderWriting({ posts, source }) {
         <h3 class="post__title">${isPh(s.url) ? `Post cards appear here once the Substack URL is set. <mark class="ph">[SUBSTACK URL]</mark>` : `<a href="${href}" rel="noopener">Read the latest posts on Substack</a>`}</h3>
       </li>`;
   return `<section class="section writing" id="writing" aria-labelledby="writing-title" data-feed="${source}">
-    <div class="wrap writing__inner">
+    <div class="wrap writing__inner split">
       <header class="section__head">
         <p class="eyebrow hand">the end of the road, for now</p>
         <h2 id="writing-title">${esc(s.name)}</h2>
@@ -400,6 +401,11 @@ function renderWriting({ posts, source }) {
 }
 
 // ---------- page shell ----------
+// The handwritten font is only used for these short notes, so only their letters are downloaded.
+const HAND_TEXT = [...new Set([
+  "Stops along the way", "Things I've made", "the end of the road, for now", "where the road is now",
+  "a case study", "how the data flows", "header banner: your watercolor goes here", "divider doodle", "corner doodle",
+].join(""))].sort().join("");
 const absBase = !isPh(site.siteUrl) ? site.siteUrl.replace(/\/$/, "") : (process.env.URL || "").replace(/\/$/, "");
 if (!absBase) warnings.push("siteUrl is a placeholder, so og:image is relative. LinkedIn needs an absolute URL: set siteUrl in content/site.json.");
 const titleBase = `${site.name} · Product Manager, Data and AI`;
@@ -433,7 +439,8 @@ ${canon ? `<meta property="og:url" content="${esc(canon)}">` : ""}
 <link rel="icon" href="${prefix}assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Fraunces:opsz,wght@9..144,400;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&display=swap&text=${encodeURIComponent(HAND_TEXT)}">
 <link rel="stylesheet" href="${prefix}styles.css">
 <script type="application/ld+json">${JSON.stringify({
     "@context": "https://schema.org",
@@ -445,21 +452,22 @@ ${canon ? `<meta property="og:url" content="${esc(canon)}">` : ""}
     sameAs: [site.linkedin],
     knowsLanguage: site.languages,
   })}</script>
+<script>document.documentElement.classList.add("m-enter")</script>
 <script src="${prefix}main.js" defer></script>
 </head>
 <body class="${bodyClass}">
 <a class="skip" href="#main">Skip to content</a>
-<header class="topbar">
+<header class="topbar nav">
   <div class="wrap topbar__inner">
     <a class="topbar__name" href="${prefix}#top">${esc(site.name)}</a>
     <nav aria-label="Sections"><ul>${nav.map(([l, id]) => `<li><a href="${prefix}#${id}">${l}</a></li>`).join("")}</ul></nav>
-    <a class="btn btn--small" href="${prefix}${site.cvFile}" download>CV <span class="visually-hidden">(PDF)</span></a>
+    <a class="btn btn--primary btn--small" href="${prefix}${site.cvFile}" download>Download CV</a>
   </div>
 </header>
 <main id="main">
 ${body}
 </main>
-<footer class="footer" id="contact-footer">
+<footer class="footer closing" id="contact-footer">
   <div class="wrap footer__inner mono">
     <span>© ${NOW.getFullYear()} ${esc(site.fullName)}</span>
     <span>${coords(stops[stops.length - 1])} · ${esc(site.location)}</span>
@@ -475,8 +483,8 @@ function renderHome(feed) {
   const about = markdown(fs.readFileSync(path.join(ROOT, "content/about.md"), "utf8"));
   const dest = stops[stops.length - 1];
   const body = `
-<section class="hero" id="top" aria-labelledby="hero-title">
-  <div class="wrap hero__inner">
+<section class="hero" id="top" aria-labelledby="hero-title" data-enter>
+  <div class="wrap hero__inner split">
     <div class="hero__text">
       <p class="hero__coords mono">${coords(dest)} · ${esc(site.location)}</p>
       <h1 id="hero-title">${esc(site.name)}</h1>
@@ -493,7 +501,7 @@ function renderHome(feed) {
 </section>
 ${trail(prefix)}
 <section class="section about" id="about" aria-labelledby="about-title">
-  <div class="wrap about__inner">
+  <div class="wrap about__inner split">
     <h2 id="about-title">About</h2>
     <div class="prose">${about}</div>
   </div>
@@ -512,6 +520,7 @@ ${trail(prefix)}
       <li><span class="mono">email</span><a href="mailto:${esc(site.email)}">${esc(site.email)}</a></li>
       <li><span class="mono">linkedin</span><a href="${esc(site.linkedin)}" rel="noopener">${esc(site.linkedin.replace(/^https?:\/\/(www\.)?/, ""))}</a></li>
     </ul>
+    <p class="contact__ctas"><a class="btn btn--primary" href="mailto:${esc(site.email)}">Email me</a><a class="btn btn--ghost" href="${esc(site.linkedin)}" rel="noopener">Open my LinkedIn</a></p>
   </div>
 </section>`;
   return shell({ title: titleBase, description: site.positioning, prefix, canonicalPath: "/", body });

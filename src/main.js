@@ -48,6 +48,21 @@
     });
   }
 
+  // ---------- nav: mark the section on screen ----------
+  const navLinks = [...document.querySelectorAll('.topbar nav a[href*="#"]')];
+  const byId = new Map(navLinks.map((a) => [a.hash.slice(1), a]));
+  if ("IntersectionObserver" in window && byId.size) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        navLinks.forEach((a) => { a.classList.remove("is-current"); a.removeAttribute("aria-current"); });
+        const a = byId.get(e.target.id);
+        if (a) { a.classList.add("is-current"); a.setAttribute("aria-current", "true"); }
+      });
+    }, { rootMargin: "-45% 0px -50% 0px" });
+    byId.forEach((_, id) => { const s = document.getElementById(id); if (s) io.observe(s); });
+  }
+
   // ---------- the road ----------
   const survey = document.querySelector(".survey");
   const svg = survey && survey.querySelector(".road__svg");
@@ -80,7 +95,7 @@
   function drawRoad() {
     if (!survey.offsetParent) return; // hidden (ledger view)
     const box = survey.getBoundingClientRect();
-    const W = box.width, H = survey.scrollHeight;
+    const W = box.width, H = survey.clientHeight;
     const desktop = W >= 820;
     const pins = [...survey.querySelectorAll(".stop__pin")].map((p) => {
       const r = p.getBoundingClientRect();
