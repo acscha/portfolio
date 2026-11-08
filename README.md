@@ -1,6 +1,6 @@
 # Corinna Schares, portfolio
 
-A single-page portfolio with one page per project. Design rules live in `docs/brand-guidelines.md`. It is plain HTML, CSS and JS, built by a small Node script that has no dependencies.
+A single-page portfolio with one page per project. It is plain HTML, CSS and JS, built by a small Node script that has no dependencies.
 
 ## Where things live
 

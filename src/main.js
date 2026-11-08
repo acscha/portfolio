@@ -61,7 +61,6 @@
       });
     }, { rootMargin: "-45% 0px -50% 0px" });
     byId.forEach((_, id) => { const s = document.getElementById(id); if (s) io.observe(s); });
-    const top = document.getElementById("top"); if (top) io.observe(top); // hero on screen: no link marked
   }
 
   // ---------- the road ----------
