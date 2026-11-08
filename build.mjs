@@ -194,7 +194,7 @@ function renderRoad(prefix) {
           <span class="stop__pin" aria-hidden="true"></span>
           <article class="sign" aria-labelledby="stop-${s.id}-name">
             ${skyline(s, prefix)}
-            <h3 class="sign__place hand" id="stop-${s.id}-name">${esc(s.city)}</h3>
+            <h3 class="sign__place" id="stop-${s.id}-name">${esc(s.city)}</h3>
             ${s.destination ? '<p class="sign__flag mono">where the road is now</p>' : ""}
             <p class="sign__coords mono">${coords(s)}</p>
             <p class="sign__where">${esc(where)}</p>
@@ -249,6 +249,7 @@ function renderRoad(prefix) {
       </header>
     </div>
     <div class="road__map" data-panel="map">
+      <p class="wrap margin-note hand" aria-hidden="true">taking the scenic route</p>
       <div class="survey wrap" data-olive="${olive ? prefix + olive : ""}" data-lavender="${lavender ? prefix + lavender : ""}">
         <svg class="road__svg" aria-hidden="true" focusable="false"></svg>
         <ol class="stops" aria-label="Stops, in order">
@@ -303,14 +304,27 @@ function screenshot(p, prefix, cls) {
   return `<div class="${cls} shot-slot" aria-hidden="true"><span class="mono">screenshot</span><mark class="ph">[ADD SCREENSHOT]</mark></div>`;
 }
 
+function plateArt(p, prefix) {
+  const own = art(`plate-${p.slug}`);
+  if (own) return `<img class="plate__art" src="${prefix}${own}" alt="" loading="lazy" decoding="async">`;
+  if (p.screenshot) return screenshot(p, prefix, "plate__art");
+  return `<div class="plate__art art-slot" aria-hidden="true"><span>plate illustration</span><code>assets/art/plate-${p.slug}.png</code></div>`;
+}
+const callouts = (p) => [
+  `in: ${p.flowIn.join(" + ")}`,
+  `structure: ${p.flowStructure.join(", ")}`,
+  `out: ${p.flowOut.join(", ")}`,
+];
+
 function renderProjects(prefix) {
   const cards = projects
     .map(
-      (p) => `<li class="card">
+      (p, i) => `<li class="plate">
         ${artSlot("corner", "corner doodle", "card__corner", prefix)}
-        ${screenshot(p, prefix, "card__shot")}
-        <h3 class="card__title"><a href="${prefix}projects/${p.slug}/">${ph(p.title)}</a></h3>
-        <p class="card__summary">${ph(p.summary)}</p>
+        ${plateArt(p, prefix)}
+        <h3 class="plate__title"><span class="plate__no mono">Fig. ${i + 1}</span><a href="${prefix}projects/${p.slug}/">${ph(p.title)}</a></h3>
+        <ol class="plate__callouts mono" aria-label="How the data flows">${callouts(p).map((c) => `<li><span>${ph(c)}</span></li>`).join("")}</ol>
+        <p class="plate__desc">${ph(p.summary)}</p>
         <dl class="card__facts">
           <div><dt class="mono">problem</dt><dd>${ph(p.problem)}</dd></div>
           <div><dt class="mono">tools</dt><dd><ul class="tags">${p.tools.map((t) => `<li>${ph(t)}</li>`).join("")}</ul></dd></div>
@@ -325,7 +339,7 @@ function renderProjects(prefix) {
         <p class="eyebrow hand">Things I've made</p>
         <h2 id="projects-title">Things I've built</h2>
       </header>
-      <ul class="cards">${cards}</ul>
+      <ul class="cards plates">${cards}</ul>
     </div>
   </section>`;
 }
@@ -398,7 +412,7 @@ function renderWriting({ posts, source }) {
         })
         .join("")
     : `<li class="post post--fallback">
-        <p class="post__date mono">latest posts</p>
+        <p class="post__date hand">latest from the village</p>
         <h3 class="post__title">${isPh(s.url) ? `Post cards appear here once the Substack URL is set. <mark class="ph">[SUBSTACK URL]</mark>` : `<a href="${href}" rel="noopener">Read the latest posts on Substack</a>`}</h3>
       </li>`;
   return `<section class="section writing" id="writing" aria-labelledby="writing-title" data-feed="${source}">
@@ -414,18 +428,21 @@ function renderWriting({ posts, source }) {
   </section>`;
 }
 
+// ---------- the mark: a C drawn as the road, ending at a stop ----------
+const MARK = `<svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M24 8.5 C 18 3, 7.5 5.5, 6.5 14.5 C 5.5 23.5, 14 28.5, 21.5 24.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="21.8" cy="24.3" r="2.6" fill="currentColor"/></svg>`;
+
 // ---------- page shell ----------
 // The handwritten font is only used for these short notes, so only their letters are downloaded.
 const HAND_TEXT = [...new Set([
-  ...stops.map((s) => s.city),
+  "taking the scenic route", "latest from the village", "fig.",
   "Stops along the way", "Things I've made", "the end of the road, for now", "where the road is now",
   "a case study", "how the data flows", "header banner: your watercolor goes here", "divider doodle", "corner doodle",
 ].join(""))].sort().join("");
 const absBase = !isPh(site.siteUrl) ? site.siteUrl.replace(/\/$/, "") : (process.env.URL || "").replace(/\/$/, "");
 if (!absBase) warnings.push("siteUrl is a placeholder, so og:image is relative. LinkedIn needs an absolute URL: set siteUrl in content/site.json.");
-const titleBase = `${site.name} · Product Manager, Data and AI`;
+const titleBase = `${site.name} · ${site.title}`;
 
-const trail = (prefix, flip = false) => `<div class="trail${flip ? " trail--flip" : ""}" aria-hidden="true">
+const trail = (prefix, flip = false, road = false) => `<div class="trail${flip ? " trail--flip" : ""}${road ? " trail--road" : ""}" aria-hidden="true">
     <svg viewBox="0 0 200 120" preserveAspectRatio="none" focusable="false"><path d="M100 0 C 100 40, ${flip ? 150 : 50} 40, ${flip ? 150 : 50} 60 S 100 80, 100 120"/></svg>
     ${artSlot("divider", "divider doodle", "trail__art", prefix)}
   </div>`;
@@ -450,12 +467,12 @@ ${canon ? `<link rel="canonical" href="${esc(canon)}">` : ""}
 <meta property="og:image:height" content="630">
 ${canon ? `<meta property="og:url" content="${esc(canon)}">` : ""}
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#f8f5ef">
+<meta name="theme-color" content="#d8ccb0">
 <link rel="icon" href="${prefix}assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sacramento&display=swap&text=${encodeURIComponent(HAND_TEXT)}">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&display=swap&text=${encodeURIComponent(HAND_TEXT)}">
 <link rel="stylesheet" href="${prefix}styles.css">
 <script type="application/ld+json">${JSON.stringify({
     "@context": "https://schema.org",
@@ -463,6 +480,7 @@ ${canon ? `<meta property="og:url" content="${esc(canon)}">` : ""}
     name: site.fullName,
     alternateName: site.name,
     jobTitle: site.role,
+    description: site.tagline,
     email: `mailto:${site.email}`,
     sameAs: [site.linkedin],
     knowsLanguage: site.languages,
@@ -474,7 +492,7 @@ ${canon ? `<meta property="og:url" content="${esc(canon)}">` : ""}
 <a class="skip" href="#main">Skip to content</a>
 <header class="topbar nav">
   <div class="wrap topbar__inner">
-    <a class="topbar__name" href="${prefix}#top">${esc(site.name)}</a>
+    <a class="topbar__name" href="${prefix}#top">${MARK}${esc(site.name)}</a>
     <nav aria-label="Sections"><ul>${nav.map(([l, id]) => `<li><a href="${prefix}#${id}">${l}</a></li>`).join("")}</ul></nav>
     <a class="btn btn--primary btn--small" href="${prefix}${site.cvFile}" download>Download CV</a>
   </div>
@@ -504,7 +522,7 @@ function renderHome(feed) {
       <p class="hero__coords mono">${coords(dest)} · ${esc(site.location)}</p>
       <h1 id="hero-title">${esc(site.name)}</h1>
       <p class="hero__role">${esc(site.role)}</p>
-      <p class="hero__pos">${esc(site.positioning)}</p>
+      <p class="hero__pos">${esc(site.tagline)}</p>
       <p class="hero__ctas">
         <a class="btn btn--ghost" href="#projects">View projects</a>
         ${cvButton(prefix)}
@@ -514,7 +532,7 @@ function renderHome(feed) {
     ${art("banner") ? artSlot("banner", "", "hero__art", prefix) : `<div class="hero__art hero__sky"><!-- your watercolor replaces this: assets/art/banner.png -->${skyline(dest, prefix)}</div>`}
   </div>
 </section>
-${trail(prefix)}
+${trail(prefix, false, true)}
 <section class="section about" id="about" aria-labelledby="about-title">
   <div class="wrap about__inner split">
     <h2 id="about-title">About</h2>
@@ -530,7 +548,7 @@ ${renderWriting(feed)}
 ${trail(prefix)}
 <section class="section contact" id="contact" aria-labelledby="contact-title">
   <div class="wrap">
-    <h2 id="contact-title">Contact</h2>
+    <h2 id="contact-title"><span class="contact__mark">${MARK}</span>Contact</h2>
     <ul class="contact__list">
       <li><span class="mono">email</span><a href="mailto:${esc(site.email)}">${esc(site.email)}</a></li>
       <li><span class="mono">linkedin</span><a href="${esc(site.linkedin)}" rel="noopener">${esc(site.linkedin.replace(/^https?:\/\/(www\.)?/, ""))}</a></li>
@@ -538,7 +556,7 @@ ${trail(prefix)}
     <p class="contact__ctas"><a class="btn btn--primary" href="mailto:${esc(site.email)}">Email me</a><a class="btn btn--ghost" href="${esc(site.linkedin)}" rel="noopener">Open my LinkedIn</a></p>
   </div>
 </section>`;
-  return shell({ title: titleBase, description: site.positioning, prefix, canonicalPath: "/", body });
+  return shell({ title: titleBase, description: site.tagline, prefix, canonicalPath: "/", body });
 }
 
 function renderProjectPage(p) {
@@ -558,14 +576,14 @@ function renderProjectPage(p) {
       <div><dt class="mono">link</dt><dd>${linkOrPh(p)}</dd></div>
     </dl>
   </header>
-  ${screenshot(p, prefix, "case__shot")}
+  <figure class="case__plate">${plateArt(p, prefix)}<figcaption class="mono">Fig. ${idx + 1} · ${ph(p.title)}</figcaption></figure>
   ${flowSketch(p)}
   <div class="prose case__body">${markdown(p.body)}</div>
   <nav class="case__next" aria-label="Next project"><a href="${prefix}projects/${next.slug}/">Next: ${ph(next.title)} →</a></nav>
 </article>`;
   return shell({
     title: `${isPh(p.title) ? "Project" : p.title} · ${site.name}`,
-    description: isPh(p.summary) ? site.positioning : p.summary,
+    description: isPh(p.summary) ? site.tagline : p.summary,
     prefix,
     canonicalPath: `/projects/${p.slug}/`,
     body,
