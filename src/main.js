@@ -97,6 +97,14 @@
     const box = survey.getBoundingClientRect();
     const W = box.width, H = survey.clientHeight;
     const desktop = W >= 820;
+    // pin each stop where its skyline's ground line sits
+    survey.querySelectorAll(".stop").forEach((stop) => {
+      const sky = stop.querySelector(".sky");
+      const body = stop.querySelector(".stop__body");
+      if (!sky || !body) return;
+      const r = sky.getBoundingClientRect(), top = r.top - body.getBoundingClientRect().top;
+      if (r.height) stop.style.setProperty("--pin-y", `${Math.round(top + r.height * (sky.tagName === "IMG" ? 0.96 : 0.88))}px`);
+    });
     const pins = [...survey.querySelectorAll(".stop__pin")].map((p) => {
       const r = p.getBoundingClientRect();
       const stop = p.closest(".stop");
@@ -129,10 +137,8 @@
     mask = el("path", { d, stroke: "#fff", "stroke-width": 60, fill: "none" }, m);
 
     const g = el("g", { mask: "url(#road-reveal)" }, svg);
-    el("path", { d, class: "r-halo", "stroke-width": 22 * scale }, g); // breaks the grid lines
-    el("path", { d, class: "r-edge", "stroke-width": 10 * scale }, g);
-    el("path", { d, class: "r-fill", "stroke-width": 7 * scale }, g);
-    const center = el("path", { d, class: "r-center", "stroke-width": 1 }, g);
+    el("path", { d, class: "r-halo", "stroke-width": 9 }, g); // the pen line breaks the grid
+    const center = el("path", { d, class: "r-line", "stroke-width": 1.5 }, g);
 
     // tick marks along the road, like a surveyor's chain
     length = center.getTotalLength();
@@ -142,12 +148,12 @@
       const p = center.getPointAtLength(s), q = center.getPointAtLength(Math.min(length, s + 1));
       const ang = Math.atan2(q.y - p.y, q.x - p.x);
       const nx = -Math.sin(ang), ny = Math.cos(ang);
-      const off = 9 * scale, len = (s / step) % 5 === 0 ? 7 : 4;
+      const off = 6, len = (s / step) % 5 === 0 ? 7 : 4;
       el("line", { class: "r-tick", x1: p.x + nx * off, y1: p.y + ny * off, x2: p.x + nx * (off + len), y2: p.y + ny * (off + len) }, ticks);
     }
 
     // a couple of small marks beside the road
-    const marks = [[0.36, "olive"], [0.72, "lavender"]];
+    const marks = desktop ? [[0.36, "olive"], [0.72, "lavender"]] : [];
     marks.forEach(([f, kind]) => {
       const p = center.getPointAtLength(length * f);
       const side = desktop ? (p.x > W / 2 ? 1 : -1) : 1;

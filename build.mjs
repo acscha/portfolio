@@ -2,6 +2,7 @@
 // Reads content/*.json and content/*.md, fetches the Substack RSS, writes dist/.
 import fs from "node:fs";
 import path from "node:path";
+import { SKYLINES, GROUND, GROUND_DOTS, HEART } from "./src/skylines.mjs";
 
 const ROOT = path.dirname(new URL(import.meta.url).pathname);
 const DIST = path.join(ROOT, "dist");
@@ -135,6 +136,18 @@ function cvButton(prefix, cls = "btn btn--primary", text = "Download CV") {
   return `<a class="${cls}" href="${prefix}${site.cvFile}" download>${text}</a>${missing}`;
 }
 
+// One-line skyline for a stop; the user's own drawing (assets/art/skyline-<id>.*) wins.
+function skyline(s, prefix) {
+  const own = art(`skyline-${s.id}`);
+  if (own) return `<img class="sky" src="${prefix}${own}" alt="" loading="lazy" decoding="async">`;
+  const paths = SKYLINES[s.id];
+  if (!paths) return "";
+  const d = [...paths, GROUND, ...(s.destination ? [HEART] : [])];
+  return `<svg class="sky" viewBox="0 0 240 100" aria-hidden="true" focusable="false"><g>${d
+    .map((x) => `<path d="${x}"/>`)
+    .join("")}${GROUND_DOTS.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8"/>`).join("")}</g></svg>`;
+}
+
 // ---------- road section ----------
 function renderRoad(prefix) {
   const olive = art("olive"), lavender = art("lavender");
@@ -180,9 +193,10 @@ function renderRoad(prefix) {
         <div class="stop__body">
           <span class="stop__pin" aria-hidden="true"></span>
           <article class="sign" aria-labelledby="stop-${s.id}-name">
-            ${s.destination ? '<p class="sign__flag hand">where the road is now</p>' : ""}
+            ${skyline(s, prefix)}
+            <h3 class="sign__place hand" id="stop-${s.id}-name">${esc(s.city)}</h3>
+            ${s.destination ? '<p class="sign__flag mono">where the road is now</p>' : ""}
             <p class="sign__coords mono">${coords(s)}</p>
-            <h3 class="sign__place" id="stop-${s.id}-name">${esc(s.city)}</h3>
             <p class="sign__where">${esc(where)}</p>
             <p class="sign__years mono">${s.to === "present" && isPh(s.from) ? '<mark class="ph">[ADD]</mark> to present' : ph(span(s.from, s.to))}</p>
             ${roles || `<p class="sign__note">${ph(s.note || "[ADD]")}</p>`}
@@ -403,6 +417,7 @@ function renderWriting({ posts, source }) {
 // ---------- page shell ----------
 // The handwritten font is only used for these short notes, so only their letters are downloaded.
 const HAND_TEXT = [...new Set([
+  ...stops.map((s) => s.city),
   "Stops along the way", "Things I've made", "the end of the road, for now", "where the road is now",
   "a case study", "how the data flows", "header banner: your watercolor goes here", "divider doodle", "corner doodle",
 ].join(""))].sort().join("");
@@ -435,12 +450,12 @@ ${canon ? `<link rel="canonical" href="${esc(canon)}">` : ""}
 <meta property="og:image:height" content="630">
 ${canon ? `<meta property="og:url" content="${esc(canon)}">` : ""}
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#f3ecdf">
+<meta name="theme-color" content="#f8f5ef">
 <link rel="icon" href="${prefix}assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&display=swap&text=${encodeURIComponent(HAND_TEXT)}">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sacramento&display=swap&text=${encodeURIComponent(HAND_TEXT)}">
 <link rel="stylesheet" href="${prefix}styles.css">
 <script type="application/ld+json">${JSON.stringify({
     "@context": "https://schema.org",
@@ -496,7 +511,7 @@ function renderHome(feed) {
       </p>
       <p class="hero__langs mono">${site.languages.join(" · ")}</p>
     </div>
-    ${artSlot("banner", "header banner: your watercolor goes here", "hero__art", prefix)}
+    ${art("banner") ? artSlot("banner", "", "hero__art", prefix) : `<div class="hero__art hero__sky"><!-- your watercolor replaces this: assets/art/banner.png -->${skyline(dest, prefix)}</div>`}
   </div>
 </section>
 ${trail(prefix)}
