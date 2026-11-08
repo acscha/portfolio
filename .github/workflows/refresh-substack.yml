@@ -1,0 +1,19 @@
+# Optional: rebuild the Netlify site every morning so the 3 Substack cards stay current.
+# Setup: Netlify > Site configuration > Build & deploy > Build hooks > Add build hook,
+# then save the URL as a GitHub repo secret named NETLIFY_BUILD_HOOK.
+name: Refresh Substack posts
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Netlify build
+        run: |
+          if [ -n "${{ secrets.NETLIFY_BUILD_HOOK }}" ]; then
+            curl -fsS -X POST -d '{}' "${{ secrets.NETLIFY_BUILD_HOOK }}"
+          else
+            echo "NETLIFY_BUILD_HOOK secret not set; skipping."
+          fi

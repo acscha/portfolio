@@ -1,0 +1,160 @@
+{
+  "_readme": "Edit this file to change the road, the stats strip and the ledger. Dates are YYYY or YYYY-MM, or \"present\". Anything in [BRACKETS] shows on the site as a highlighted placeholder. kind is \"job\" (full sign) or \"life\" (lighter sign: studied or lived). lat/lon are city-center coordinates and drive every distance on the page.",
+  "stops": [
+    {
+      "id": "los-angeles",
+      "city": "Los Angeles",
+      "region": "California",
+      "country": "USA",
+      "lat": 34.0522,
+      "lon": -118.2437,
+      "from": "[ADD]",
+      "to": "[ADD]",
+      "kind": "life",
+      "note": "[ADD: grew up / studied / lived]",
+      "roles": []
+    },
+    {
+      "id": "vienna",
+      "city": "Vienna",
+      "region": "",
+      "country": "Austria",
+      "lat": 48.2082,
+      "lon": 16.3738,
+      "from": "[ADD]",
+      "to": "[ADD]",
+      "kind": "life",
+      "note": "[ADD: what brought you here, or a role]",
+      "roles": []
+    },
+    {
+      "id": "san-francisco",
+      "city": "San Francisco",
+      "region": "California",
+      "country": "USA",
+      "lat": 37.7749,
+      "lon": -122.4194,
+      "from": "2016-09",
+      "to": "2019-11",
+      "kind": "job",
+      "roles": [
+        {
+          "title": "Technical Services Manager and Product Specialist",
+          "company": "Glassdoor",
+          "from": "2016-09",
+          "to": "2018-12",
+          "type": "scale-up",
+          "industry": "HR tech",
+          "bullets": [
+            "Wrote a SQL report that found misallocated products, saving over $3M",
+            "Automated source tracking for 1,300 B2B partners: renewal implementation time down 30%"
+          ]
+        },
+        {
+          "title": "Product Operations Manager, Shopping and Ad Formats",
+          "company": "Pinterest",
+          "from": "2018-12",
+          "to": "2019-11",
+          "type": "scale-up",
+          "industry": "consumer tech, ads",
+          "bullets": [
+            "Built an internal billing tool that cut vendor data processing time by 60% and saved $1M a year",
+            "Ran bug triage across 300+ people: triage SLA up from 52% to 90%"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "new-york",
+      "city": "New York City",
+      "region": "New York",
+      "country": "USA",
+      "lat": 40.7128,
+      "lon": -74.006,
+      "from": "2019-11",
+      "to": "2022-07",
+      "kind": "job",
+      "roles": [
+        {
+          "title": "Product Lead, Ads Interfaces and Payments",
+          "company": "Pinterest",
+          "from": "2019-11",
+          "to": "2022-07",
+          "type": "scale-up",
+          "industry": "consumer tech, ads",
+          "bullets": [
+            "Built an ML-based contextual recommendation engine in the ad creation flow: ad performance up 15%",
+            "Owned billing for international expansion and launched PayPal and Klarna: SMB revenue up 35%",
+            "Managed and coached two PMs"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "london",
+      "city": "London",
+      "region": "",
+      "country": "UK",
+      "lat": 51.5074,
+      "lon": -0.1278,
+      "from": "2022-07",
+      "to": "2023-09",
+      "kind": "job",
+      "roles": [
+        {
+          "title": "Head of Product",
+          "company": "Impact.com (Trackonomics)",
+          "from": "2022-07",
+          "to": "2023-09",
+          "type": "start-up",
+          "industry": "marketing tech",
+          "bullets": [
+            "First product hire, reporting to the CEO: set the vision, 12-month roadmap and OKRs",
+            "Built a search engine for publishers: search-to-action time down 30%, product discovery up 25%",
+            "Designed a content-based ML recommendation system: average affiliate revenue up 12%"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "paris",
+      "city": "Paris",
+      "region": "",
+      "country": "France",
+      "lat": 48.8566,
+      "lon": 2.3522,
+      "from": "[ADD]",
+      "to": "[ADD]",
+      "kind": "life",
+      "note": "[ADD: what you did in Paris]",
+      "roles": []
+    },
+    {
+      "id": "biot",
+      "city": "Biot",
+      "region": "Provence",
+      "country": "France",
+      "lat": 43.6286,
+      "lon": 7.0961,
+      "from": "[ADD]",
+      "to": "present",
+      "kind": "job",
+      "destination": true,
+      "roles": [
+        {
+          "title": "Principal Product Manager, Digital Data & AI Readiness",
+          "company": "Amadeus",
+          "from": "2024-12",
+          "to": "present",
+          "type": "enterprise",
+          "industry": "travel tech",
+          "bullets": [
+            "Defined AI-readiness classifications and machine-readable metadata: 70% of new Airline Solutions AI use cases now build on them, up from under 15%",
+            "Own the semantic layer (dbt), KPI catalog and lineage used by reporting, analytics and AI agents: bespoke reporting requests down 55%, data quality trust score up from 62 to 91",
+            "Prototyped agent data-retrieval patterns and MCP-style tool interfaces with Claude Code, with evaluation metrics for Max4Travelers responses"
+          ]
+        }
+      ]
+    }
+  ]
+}

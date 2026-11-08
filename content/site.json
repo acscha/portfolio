@@ -1,0 +1,18 @@
+{
+  "_readme": "Site-wide settings. Leave a value in [BRACKETS] and it shows as a highlighted placeholder.",
+  "name": "Corinna Schares",
+  "fullName": "Anna Corinna Schares",
+  "role": "Principal Product Manager, Data and AI, at Amadeus",
+  "positioning": "I turn fragmented data systems into governed, AI-ready foundations, and I'm moving closer to the end user to build AI-powered experiences people actually touch.",
+  "location": "Biot, France",
+  "languages": ["English", "German", "French"],
+  "email": "acschares@gmail.com",
+  "linkedin": "https://www.linkedin.com/in/anna-corinna-schares",
+  "cvFile": "assets/cv/Anna_Corinna_Schares_CV.pdf",
+  "siteUrl": "[ADD SITE URL, e.g. https://corinnaschares.com]",
+  "substack": {
+    "name": "The Village Roadmap",
+    "url": "[SUBSTACK URL]",
+    "blurb": "I'm a product manager with a toddler and a 9-to-5, building a creative life on the side from a village in Provence."
+  }
+}
