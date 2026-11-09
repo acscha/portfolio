@@ -127,29 +127,37 @@
   const thread = { exit: null };
   // The stretch of line below the hero draws itself after the hero animation ("winds down the
   // page") and the page follows it to the road. linkF is how much of it is drawn (0 to 1).
-  let linkF = TH && !reduce.matches ? 0 : 1, wound = false, setLink = () => {};
+  // linkLen: its length in px. Once the plane has landed the trail fades away (linkGone);
+  // with reduced motion there is no flight and no trail.
+  let linkF = TH && !reduce.matches ? 0 : 1, wound = false, setLink = () => {}, linkLen = 0, linkGone = !TH || reduce.matches;
   function windDown() {
     const road = document.getElementById("road"), bar = document.querySelector(".topbar");
     const from = window.scrollY, to = Math.max(from, road.getBoundingClientRect().top + from - (bar ? bar.offsetHeight : 0) + 8);
-    const follow = from < 40 && to > from + 40; // only if the visitor has not scrolled yet
-    const D = follow ? Math.min(10, Math.max(6.5, (to - from) / 170)) : 0.6;
-    let t0 = 0, stop = false, y = from;
-    const quit = () => { stop = true; };
+    // the page follows the plane only if the visitor has not scrolled yet, and stops following
+    // the moment they scroll, tap or press a key; the plane itself always flies at the same pace
+    let follow = from < 40 && to > from + 40;
+    const D = Math.min(12, Math.max(7, linkLen / 260)); // seconds: about 260px of trail a second
+    let t0 = 0, y = from;
+    const quit = () => { follow = false; };
     const evs = ["wheel", "touchstart", "keydown", "mousedown"];
-    if (follow) evs.forEach((e) => window.addEventListener(e, quit, { passive: true, once: true }));
+    evs.forEach((e) => window.addEventListener(e, quit, { passive: true, once: true }));
     const tick = (now) => {
       t0 ||= now;
       const k = cl((now - t0) / 1000 / D);
-      linkF = Math.max(linkF, stop ? Math.min(1, linkF + 0.04) : 0.5 - 0.5 * Math.cos(Math.PI * k)); // gentle start and finish
+      linkF = Math.max(linkF, 0.5 - 0.5 * Math.cos(Math.PI * k)); // gentle start and finish
       const tip = setLink(linkF);
-      if (follow && !stop) {
+      if (follow) {
         // keep the plane a little above the middle of the screen; never scroll back up
         const want = linkF >= 1 ? to : Math.min(to, Math.max(from, tip ? tip - innerHeight * 0.45 : y));
         y = Math.max(y, y + (want - y) * 0.06);
         window.scrollTo(0, y);
       }
-      if (linkF < 1 || (follow && !stop && to - y > 2)) requestAnimationFrame(tick);
-      else evs.forEach((ev) => window.removeEventListener(ev, quit));
+      if (linkF < 1 || (follow && to - y > 2)) return requestAnimationFrame(tick);
+      evs.forEach((ev) => window.removeEventListener(ev, quit));
+      // landed: the trail fades away
+      linkGone = true;
+      const layer = document.querySelector(".road-link");
+      if (layer) layer.classList.add("is-gone");
     };
     requestAnimationFrame(tick);
   }
@@ -351,8 +359,9 @@
     for (let i = 0; i < pts.length - 1; i++) i < seam ? (dLink += seg(i)) : (d += seg(i));
 
     // the stretch above the map lives in its own layer behind the page content
-    let linkLen = 0;
+    let linkPx = 0; // this stretch's length, to keep the dot rhythm going into the map
     const layer = document.querySelector(".road-link");
+    if (layer) layer.classList.toggle("is-gone", linkGone);
     if (layer && ex) {
       const m = layer.parentElement.getBoundingClientRect();
       layer.style.height = `${box.top - m.top + 2}px`;
@@ -363,7 +372,7 @@
       const shown = el("g", { mask: "url(#link-reveal)" }, lg);
       el("path", { d: dLink, class: "r-halo" }, shown);
       const link = el("path", { d: dLink, class: "r-line" }, shown);
-      const ml = link.getTotalLength();
+      const ml = (linkLen = link.getTotalLength());
       mp.style.strokeDasharray = `${ml} ${ml}`;
       // a little plane flies at the tip while the line is drawn
       const plane = el("path", { class: "r-plane", d: "M11 0 L4 -1.5 L-1 -9 L-3.6 -9 L-0.6 -1.7 L-6.2 -1.5 L-8.6 -4.6 L-10.2 -4.6 L-8.8 0 L-10.2 4.6 L-8.6 4.6 L-6.2 1.5 L-0.6 1.7 L-3.6 9 L-1 9 L4 1.5 Z" }, lg);
@@ -377,7 +386,7 @@
       };
       setLink(linkF);
       link.style.strokeDashoffset = String(ex.len % 9); // the dots keep their 9px rhythm across the join
-      linkLen = link.getTotalLength();
+      linkPx = ml;
     }
     if (!mapOn || !pins.length) return;
 
@@ -393,7 +402,7 @@
     const g = el("g", { mask: "url(#road-reveal)" }, svg);
     el("path", { d, class: "r-halo", "stroke-width": 9 }, g); // the pen line breaks the grid
     const center = el("path", { d, class: "r-line", "stroke-width": 1.8 }, g);
-    center.style.strokeDashoffset = String(((ex ? ex.len : 0) + linkLen) % 9);
+    center.style.strokeDashoffset = String(((ex ? ex.len : 0) + linkPx) % 9);
 
     // tick marks along the road, like a surveyor's chain
     length = center.getTotalLength();
