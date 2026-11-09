@@ -572,6 +572,16 @@ ${body}
 }
 
 // ---------- pages ----------
+// The tagline, with "navigate" animated: its letters start scattered and settle into line,
+// then a dotted route draws in underneath. Screen readers get the plain word.
+function taglineHtml(t) {
+  const m = String(t).match(/^(.*?)(navigate)(.*)$/i);
+  if (!m) return esc(t);
+  const jitter = [[-6, -9, -14], [5, 7, 12], [-4, 10, -9], [7, -8, 16], [-7, 5, -12], [4, -10, 10], [-5, 8, -16], [6, -6, 9]];
+  const letters = [...m[2]].map((c, i) => { const [x, y, r] = jitter[i % jitter.length]; return `<span style="--i:${i};--x:${x}px;--y:${y}px;--r:${r}deg">${esc(c)}</span>`; }).join("");
+  return `${esc(m[1])}<span class="navword"><span class="visually-hidden">${esc(m[2])}</span><span class="navword__letters" aria-hidden="true">${letters}</span><svg class="navword__route" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M1 7 C 22 3, 46 11, 70 6 S 90 4, 94 6"/><path class="navword__head" d="M89 2.5 L95.5 6 L89 9.5"/></svg></span>${esc(m[3])}`;
+}
+
 function renderHome(feed) {
   const prefix = "";
   const about = markdown(fs.readFileSync(path.join(ROOT, "content/about.md"), "utf8"));
@@ -585,7 +595,7 @@ function renderHome(feed) {
       <p class="hero__coords mono">${coords(dest)} · ${esc(site.location)}</p>
       <h1 id="hero-title" class="hero__name">${esc(site.fullName)}</h1>
       <p class="hero__role">${esc(site.role)}</p>
-      <p class="hero__tagline">${esc(site.tagline)}</p>
+      <p class="hero__tagline">${taglineHtml(site.tagline)}</p>
       <p class="hero__ctas">
         <a class="btn btn--ghost" href="#projects">View projects</a>
         ${cvButton(prefix)}
