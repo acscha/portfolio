@@ -173,27 +173,20 @@ mark.ph {
 }
 .thread { aspect-ratio: auto; position: relative; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .thread__svg { display: block; width: 100%; height: auto; overflow: visible; margin-inline: auto; }
-/* three drawings of the same thread: wide (one row), medium and phone (two rows) */
+/* three drawings of the same thread, for wide, medium and phone screens */
 .thread__svg--w, .thread__svg--d, .thread__svg--m { display: none; }
 @media (min-width: 1100px) { .thread__svg--w { display: block; } }
-@media (min-width: 640px) and (max-width: 1099px) { .thread__svg--d { display: block; max-width: 700px; } }
-@media (max-width: 639px) { .thread__svg--m { display: block; max-width: 440px; } }
+@media (min-width: 640px) and (max-width: 1099px) { .thread__svg--d { display: block; } }
+@media (max-width: 639px) { .thread__svg--m { display: block; } }
 .thread path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .thread__road, .thread__tangle { stroke: var(--burgundy); stroke-width: 1.8; }
-.thread__road { stroke-dasharray: 6 8; }
 .thread__halo, .thread__tangle-halo { stroke: var(--paper); stroke-width: 8; }
-.thread__tangle, .thread__tangle-halo { display: none; }
-.thread__knot, .sign-s__dot { fill: var(--burgundy); }
-.sign-s__post { stroke: var(--burgundy); stroke-width: 1.2; }
-.sign-s__plate { fill: var(--parchment-light); stroke: var(--burgundy); stroke-width: 1; }
-.sign-s__city { font: 500 11px var(--mono); fill: var(--plum); }
-.sign-s__yrs { font: 400 9.5px var(--mono); fill: var(--plum); fill-opacity: 0.75; }
-/* before and during the animation (JS on, motion allowed); without JS this never applies */
-html.m-thread .thread:not(.is-done) :is(.thread__tangle, .thread__tangle-halo) { display: inline; }
-html.m-thread .thread:not(.is-done) :is(.thread__road, .thread__halo, .sign-s__dot, .sign-s__post, .sign-s__plate, .sign-s__yrs) { opacity: 0; }
-html.m-thread .thread:not(.is-done) .sign-s__label { transform: translate(var(--fx), var(--fy)) rotate(var(--fr)); }
-html.m-thread .thread:not(.is-done) .sign-s__city { opacity: var(--fo); }
-.thread__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 44px; margin: -6px 0 0; justify-content: flex-end; }
+.thread__knot { fill: var(--burgundy); }
+/* the tangle shows first (also without JavaScript or with reduced motion); the string once it has pulled out */
+.thread__road, .thread__halo { display: none; }
+.thread.is-done .thread__road, .thread.is-done .thread__halo { display: inline; }
+.thread.is-done .thread__tangle, .thread.is-done .thread__tangle-halo { display: none; }
+.thread__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 44px; margin: -6px 0 0; justify-content: flex-start; }
 .thread__replay { font: 0.72rem/1 var(--mono); color: var(--burgundy); background: none; border: 0; padding: 0 4px; min-height: 44px; cursor: pointer; text-decoration: underline; text-underline-offset: 0.25em; text-decoration-thickness: 1px; }
 .thread__replay:hover { color: var(--plum); }
 .thread__foot mark { font-size: 0.66rem; }
@@ -202,7 +195,7 @@ html.m-thread .thread:not(.is-done) .sign-s__city { opacity: var(--fo); }
 .road-link { position: absolute; left: 0; top: 0; width: 100%; height: 10px; overflow: visible; pointer-events: none; z-index: -1; }
 .road-link path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .road-link .r-halo { stroke: var(--paper); stroke-width: 8; }
-.road-link .r-line { stroke: var(--burgundy); stroke-width: 1.8; stroke-dasharray: 6 8; }
+.road-link .r-line { stroke: var(--burgundy); stroke-width: 1.8; }
 .trail--linked { height: 96px; }
 @media (max-width: 859px) {
   /* the road runs down the left edge here, so these sections step in beside it */
@@ -266,7 +259,7 @@ img.trail__art { object-fit: contain; border: 0; }
 .road__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 1; }
 .road__svg path, .road__svg line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .road__svg .r-halo { stroke: var(--paper); }
-.road__svg .r-line { stroke: var(--burgundy); stroke-dasharray: 6 8; }
+.road__svg .r-line { stroke: var(--burgundy); }
 .road__svg .r-tick { stroke: var(--ink); stroke-opacity: 0.35; stroke-width: 0.8; }
 .road__svg .r-mark { stroke: var(--olive); stroke-width: 1.2; }
 .road__svg .r-mark .leaf { fill: none; }
@@ -512,7 +505,7 @@ img.card__corner { object-fit: contain; border: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
-@media (max-width: 639px) { .thread__foot { justify-content: flex-end; } }
+@media (max-width: 639px) { .thread__foot { justify-content: flex-start; } }
 /* the replay link keeps its space while hidden, so nothing moves when it appears */
 .thread__replay[hidden] { display: inline-block; visibility: hidden; }
 @media (min-width: 860px) { .trail--linked .trail__art, .trail--linked.trail--flip .trail__art { left: auto; right: 0; } }

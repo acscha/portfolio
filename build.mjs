@@ -503,7 +503,7 @@ ${canon ? `<meta property="og:url" content="${esc(canon)}">` : ""}
     sameAs: [site.linkedin],
     knowsLanguage: site.languages,
   })}</script>
-<script>(function(h){h.classList.add("m-enter");if(!matchMedia("(prefers-reduced-motion: reduce)").matches){h.classList.add("m-thread");setTimeout(function(){if(!window.__thread)h.classList.remove("m-thread")},4000)}})(document.documentElement)</script>
+<script>document.documentElement.classList.add("m-enter")</script>
 <script src="${prefix}main.js" defer></script>
 </head>
 <body class="${bodyClass}">
@@ -533,7 +533,7 @@ function renderHome(feed) {
   const prefix = "";
   const about = markdown(fs.readFileSync(path.join(ROOT, "content/about.md"), "utf8"));
   const dest = stops[stops.length - 1];
-  const thread = renderThread({ ROOT, stops, isPh, yearLabel, esc, warnings });
+  const thread = renderThread({ ROOT, warnings });
   if (thread.placeholder) warnings.push("Hero tangle is a placeholder. Add assets/art/tangle.png and run `npm run trace`.");
   const body = `
 <svg class="road-link" aria-hidden="true" focusable="false"></svg>

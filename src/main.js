@@ -117,88 +117,64 @@
     byId.forEach((_, id) => { const s = document.getElementById(id); if (s) io.observe(s); });
   }
 
-  // ---------- the hero thread: a tangle pulls straight into the road ----------
-  // Timeline (s): 0-0.6 tangle wobbles, 0.6-2.0 it unravels into the road, 1.6-2.6 labels
-  // land on their stops, 2.2-3.0 the thread becomes a running stitch. Plays once; "replay" repeats.
-  const H = document.documentElement;
+  // ---------- the hero thread: a tangle pulls out into a single red string ----------
+  // Timeline (s): 0-1.0 the tangle sits and wobbles, 1.0-2.6 it pulls out into the string.
+  // Plays once when the hero is on screen; "replay" (or a click on the drawing) repeats it.
+  // With reduced motion the tangle simply stays.
   const TH = document.querySelector("[data-thread]");
   const cl = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
   const io = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(2 - 2 * x, 3) / 2);
-  const oc = (x) => 1 - Math.pow(1 - x, 3);
-  let gap = H.classList.contains("m-thread") ? 0 : 8; // 0 = solid thread, 8 = running stitch
-  let link = null, v = null, sc = 1, labels = [], run = 0, t0 = 0;
   const thread = { exit: null };
   if (TH) {
-    window.__thread = 1;
     const replay = TH.querySelector(".thread__replay");
-    const stitch = (g) => {
-      gap = g;
-      if (v) v.road.style.strokeDasharray = `${(14 - g) / sc} ${g / sc}`;
-      if (link) link.style.strokeDasharray = `${14 - g} ${g}`;
-    };
+    let v = null, run = 0, t0 = 0;
     const measure = () => {
       v = [...TH.querySelectorAll("svg")].find((x) => x.getClientRects().length);
-      if (!v) return;
-      sc = v.getBoundingClientRect().width / v.viewBox.baseVal.width || 1;
+      if (!v || v.T) return;
       const q = (c) => v.querySelector(c);
-      Object.assign(v, { road: q(".thread__road"), halo: q(".thread__halo"), tg: q(".thread__tangle"), th: q(".thread__tangle-halo") });
-      const L = v.road.getTotalLength();
-      // each stop sits on the road at its share of the road's length
-      labels = [...v.querySelectorAll(".sign-s")].map((g) => {
-        const p = v.road.getPointAtLength(+g.dataset.at * L), l = g.querySelector(".sign-s__label"), cs = getComputedStyle(l);
-        g.setAttribute("transform", `translate(${p.x} ${p.y})`);
-        const n = (k) => parseFloat(l.style.getPropertyValue(k));
-        return { l, x: +l.dataset.x, y: +l.dataset.y, fx: n("--fx"), fy: n("--fy"), fr: n("--fr"), fo: n("--fo"), city: g.querySelector(".sign-s__city"), rest: g.querySelectorAll(".sign-s__dot,.sign-s__post,.sign-s__plate,.sign-s__yrs") };
-      });
-      if (!v.T) {
-        // resample tangle and road to the same number of points (once per layout)
-        const N = +v.dataset.n, tl = v.tg.getTotalLength();
-        v.d0 = v.tg.getAttribute("d"); v.T = []; v.R = [];
-        for (let i = 0; i < N; i++) { v.T.push(v.tg.getPointAtLength((tl * i) / (N - 1))); v.R.push(v.road.getPointAtLength((L * i) / (N - 1))); }
+      Object.assign(v, { road: q(".thread__road"), tg: q(".thread__tangle"), th: q(".thread__tangle-halo") });
+      // resample tangle and string to the same number of points
+      // (the tangle is straight segments, so it is resampled from its own points: much faster)
+      const N = +v.dataset.n, L = v.road.getTotalLength();
+      v.d0 = v.tg.getAttribute("d");
+      const n = v.d0.match(/-?[\d.]+/g).map(Number), P = [], cum = [0];
+      for (let i = 0; i < n.length; i += 2) { P.push({ x: n[i], y: n[i + 1] }); if (i) cum.push(cum[cum.length - 1] + Math.hypot(n[i] - n[i - 2], n[i + 1] - n[i - 1])); }
+      const tl = cum[cum.length - 1];
+      v.T = []; v.R = [];
+      for (let i = 0, j = 0; i < N; i++) {
+        const want = (tl * i) / (N - 1);
+        while (j < cum.length - 2 && cum[j + 1] < want) j++;
+        const f = (want - cum[j]) / (cum[j + 1] - cum[j] || 1), a = P[j], b = P[j + 1];
+        v.T.push({ x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f });
+        v.R.push(v.road.getPointAtLength((L * i) / (N - 1)));
       }
-      stitch(gap);
     };
-    // where the hero road ends on screen, and its length in px, for the road below to continue from
+    // where the hero thread leaves the drawing, for the road below to carry on from
     thread.exit = () => {
       measure();
       if (!v) return null;
-      const L = v.road.getTotalLength(), p = v.road.getPointAtLength(L), m = v.road.getScreenCTM();
-      return { x: m.a * p.x + m.c * p.y + m.e, y: m.b * p.x + m.d * p.y + m.f, len: L * sc };
+      const p = v.road.getPointAtLength(v.road.getTotalLength()), m = v.getScreenCTM(); // the svg, since the string may be hidden
+      return { x: m.a * p.x + m.c * p.y + m.e, y: m.b * p.x + m.d * p.y + m.f };
     };
     const frame = (t) => {
-      const N = v.T.length, tau = cl((t - 0.6) / 1.4), w = 1.6 * (1 - cl((t - 0.6) / 0.6));
-      if (t < 2) {
-        let d = "";
-        for (let i = 0; i < N; i++) {
-          // both ends are anchored; the middle lets go last, as if pulled taut from both ends
-          const u = i / (N - 1), p = io(cl((tau - 0.3 * (1 - Math.abs(2 * u - 1))) / 0.7)), a = v.T[i], b = v.R[i], k = (1 - p) * w * Math.sin(Math.PI * u);
-          d += (i ? "L" : "M") + (a.x + (b.x - a.x) * p + Math.sin(t * 5 + i * 0.21) * k).toFixed(1) + " " + (a.y + (b.y - a.y) * p + Math.cos(t * 4.3 + i * 0.17) * k).toFixed(1);
-        }
-        v.tg.setAttribute("d", d); v.th.setAttribute("d", d);
-      } else if (v.tg.style.display !== "none") {
-        v.tg.style.display = v.th.style.display = "none";
-        v.road.style.opacity = v.halo.style.opacity = 1;
+      const N = v.T.length, tau = cl((t - 1) / 1.6), w = 1.8 * (1 - cl((t - 1) / 0.6));
+      let d = "";
+      for (let i = 0; i < N; i++) {
+        // both ends stay put; the middle lets go last, as if pulled taut from both ends
+        const u = i / (N - 1), p = io(cl((tau - 0.3 * (1 - Math.abs(2 * u - 1))) / 0.7)), a = v.T[i], b = v.R[i], k = (1 - p) * w * Math.sin(Math.PI * u);
+        d += (i ? "L" : "M") + (a.x + (b.x - a.x) * p + Math.sin(t * 5 + i * 0.21) * k).toFixed(1) + " " + (a.y + (b.y - a.y) * p + Math.cos(t * 4.3 + i * 0.17) * k).toFixed(1);
       }
-      labels.forEach((o, j) => {
-        const q = oc(cl((t - 1.6 - 0.1 * j) / 0.55)), bob = Math.sin(t * 2 + j) * 2 * (1 - q);
-        o.l.style.transform = `translate(${o.fx + (o.x - o.fx) * q}px,${o.fy + (o.y - o.fy) * q + bob}px) rotate(${o.fr * (1 - q)}deg)`;
-        o.city.style.opacity = o.fo + (1 - o.fo) * cl((t - 2.2) / 0.8);
-        o.rest.forEach((e) => (e.style.opacity = cl((t - 2.2 - 0.05 * j) / 0.6)));
-      });
-      stitch(8 * io(cl((t - 2.2) / 0.8)));
+      v.tg.setAttribute("d", d); v.th.setAttribute("d", d);
     };
-    const reset = (e) => (e.style.opacity = e.style.display = e.style.transform = "");
     const done = () => {
       run = 0;
       TH.classList.add("is-done");
-      labels.forEach((o) => { reset(o.l); reset(o.city); o.rest.forEach(reset); });
-      if (v) { v.tg.setAttribute("d", v.d0); v.th.setAttribute("d", v.d0); [v.tg, v.th, v.road, v.halo].forEach(reset); }
-      stitch(8);
-      replay.hidden = !H.classList.contains("m-thread");
+      if (v) { v.tg.setAttribute("d", v.d0); v.th.setAttribute("d", v.d0); }
+      replay.hidden = false;
     };
-    const step = (now) => { const t = (now - t0) / 1000; if (t >= 3) return done(); frame(t); run = requestAnimationFrame(step); };
+    const step = (now) => { const t = (now - t0) / 1000; if (t >= 2.6) return done(); frame(t); run = requestAnimationFrame(step); };
     const play = () => {
-      if (run || reduce.matches || !H.classList.contains("m-thread")) return;
+      if (run || reduce.matches) return;
       measure();
       if (!v) return;
       TH.classList.remove("is-done");
@@ -207,14 +183,15 @@
       run = requestAnimationFrame(step);
     };
     TH.addEventListener("click", play);
-    if (reduce.matches || !H.classList.contains("m-thread")) done();
-    else
-      Promise.race([document.fonts ? document.fonts.ready : 0, new Promise((r) => setTimeout(r, 700))]).then(() => {
-        measure();
+    if (!reduce.matches) {
+      // start once fonts have settled, the tab is visible and the drawing is on screen
+      const whenVisible = () => new Promise((r) => (document.hidden ? document.addEventListener("visibilitychange", function f() { if (!document.hidden) { document.removeEventListener("visibilitychange", f); r(); } }) : r()));
+      Promise.race([document.fonts ? document.fonts.ready : 0, new Promise((r) => setTimeout(r, 600))]).then(whenVisible).then(() => {
         if (!("IntersectionObserver" in window)) return play();
-        const ob = new IntersectionObserver((e) => { if (e[0].isIntersecting) { ob.disconnect(); play(); } }, { threshold: 0.3 });
+        const ob = new IntersectionObserver((e) => { if (e[0].isIntersecting) { ob.disconnect(); setTimeout(play, 150); } }, { threshold: 0.5 });
         ob.observe(TH);
       });
+    }
   }
 
   // ---------- the road ----------
@@ -316,7 +293,6 @@
     for (let i = 0; i < pts.length - 1; i++) i < seam ? (dLink += seg(i)) : (d += seg(i));
 
     // the stretch above the map lives in its own layer behind the page content
-    let linkLen = 0;
     const layer = document.querySelector(".road-link");
     if (layer && ex) {
       const m = layer.parentElement.getBoundingClientRect();
@@ -324,13 +300,9 @@
       layer.replaceChildren();
       const lg = el("g", { transform: `translate(${box.left - m.left} ${box.top - m.top})` }, layer);
       el("path", { d: dLink, class: "r-halo" }, lg);
-      link = el("path", { d: dLink, class: "r-line" }, lg);
-      link.style.strokeDasharray = `${14 - gap} ${gap}`;
-      link.style.strokeDashoffset = String(ex.len % 14); // the stitch carries on from the hero
-      linkLen = link.getTotalLength();
+      el("path", { d: dLink, class: "r-line" }, lg);
     }
     if (!mapOn || !pins.length) return;
-    const phase = ((ex ? ex.len : 0) + linkLen) % 14;
 
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     svg.style.height = H + "px";
@@ -344,7 +316,6 @@
     const g = el("g", { mask: "url(#road-reveal)" }, svg);
     el("path", { d, class: "r-halo", "stroke-width": 9 }, g); // the pen line breaks the grid
     const center = el("path", { d, class: "r-line", "stroke-width": 1.8 }, g);
-    center.style.strokeDashoffset = String(phase);
 
     // tick marks along the road, like a surveyor's chain
     length = center.getTotalLength();
