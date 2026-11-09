@@ -629,7 +629,7 @@ ${canon ? `<meta property="og:url" content="${esc(canon)}">` : ""}
     sameAs: [site.linkedin],
     knowsLanguage: site.languages,
   })}</script>
-<script>document.documentElement.classList.add("m-enter")</script>
+<script>(function(h){h.classList.add("m-enter");if(!matchMedia("(prefers-reduced-motion: reduce)").matches){h.classList.add("m-road");setTimeout(function(){if(!window.__mainReady)h.classList.remove("m-road")},5000)}})(document.documentElement)</script>
 <script src="${prefix}main.js" defer></script>
 </head>
 <body class="${bodyClass}">

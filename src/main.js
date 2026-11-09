@@ -144,7 +144,7 @@
     // the moment they scroll, tap or press a key; the plane itself always flies at the same pace
     let follow = from < 40 && to > from + 40;
     const D = Math.min(10, Math.max(7, linkLen / 320)); // seconds: about 320px of trail a second
-    let t0 = 0, y = from;
+    let t0 = 0, y = from, handed = false;
     const quit = () => { follow = false; };
     const evs = ["wheel", "touchstart", "keydown", "mousedown"];
     evs.forEach((e) => window.addEventListener(e, quit, { passive: true, once: true }));
@@ -155,7 +155,9 @@
       if (r < REEL) { thread.retract && thread.retract(io(r / REEL)); return requestAnimationFrame(tick); }
       thread.retract && thread.retract(1);
       const k = cl((r - REEL) / D);
-      linkF = Math.max(linkF, 0.5 - 0.5 * Math.cos(Math.PI * k)); // gentle start and finish
+      // ease in, then cruise at a steady speed into the road (no stopping: the road plane carries on at this speed)
+      const A = 0.15, fk = k < A ? (k * k) / (2 * A) / (1 - A / 2) : (k - A / 2) / (1 - A / 2);
+      linkF = Math.max(linkF, fk);
       const tip = setLink(linkF);
       if (follow) {
         // keep the plane a little above the middle of the screen; never scroll back up
@@ -163,16 +165,19 @@
         y = Math.max(y, y + (want - y) * 0.06);
         window.scrollTo(0, y);
       }
+      if (linkF >= 1 && !handed) {
+        // arrived at the top of the road: the same plane flies on down the road, at the same speed
+        handed = true;
+        linkGone = true;
+        flying = false;
+        const layer = document.querySelector(".road-link");
+        if (layer) layer.classList.add("is-gone");
+        thread.idle && thread.idle();
+        document.documentElement.classList.remove("intro-running");
+        document.dispatchEvent(new CustomEvent("plane:landed", { detail: { speed: linkLen / (D * (1 - 0.15 / 2)) } }));
+      }
       if (linkF < 1 || (follow && to - y > 2)) return requestAnimationFrame(tick);
       evs.forEach((ev) => window.removeEventListener(ev, quit));
-      // landed: the trail fades away; the first screen stays empty until someone replays
-      linkGone = true;
-      flying = false;
-      const layer = document.querySelector(".road-link");
-      if (layer) layer.classList.add("is-gone");
-      thread.idle && thread.idle();
-      document.documentElement.classList.remove("intro-running");
-      document.dispatchEvent(new Event("plane:landed"));
     };
     requestAnimationFrame(tick);
   }
@@ -430,6 +435,7 @@
   if (!svg) return;
   let drawn = 0; // fraction of road drawn; only ever grows
   if (!reduce.matches) document.documentElement.classList.add("m-road");
+  window.__mainReady = 1;
   let mask = null, length = 0;
 
   const el = (name, attrs = {}, parent) => {
@@ -568,7 +574,7 @@
       const trail = Array.from({ length: K }, () => el("circle", { class: "r-dot", r: 1.6, cx: -99, cy: -99 }, lg));
       // a little plane flies at the head of it
       const plane = el("path", { class: "r-plane", d: "M11 0 L4 -1.5 L-1 -9 L-3.6 -9 L-0.6 -1.7 L-6.2 -1.5 L-8.6 -4.6 L-10.2 -4.6 L-8.8 0 L-10.2 4.6 L-8.6 4.6 L-6.2 1.5 L-0.6 1.7 L-3.6 9 L-1 9 L4 1.5 Z" }, lg);
-      const top = box.top + scrollY, flyingNow = (f) => f > 0.001 && f < 0.995;
+      const top = box.top + scrollY, flyingNow = (f) => f > 0.001 && f < 1;
       setLink = (f) => {
         const s0 = ml * f, i0 = Math.floor(s0 / 9) - 1; // start one dot behind the plane's tail
         trail.forEach((c, j) => {
@@ -671,10 +677,10 @@
     });
 
     // a small traveller rides the tip of the road
+    // the plane that flew down from the first screen carries on along the road, drawing it
     traveler = reduce.matches ? null : el("g", { class: "r-trav" }, svg);
     if (traveler) {
-      el("circle", { class: "r-traveler", r: desktop ? 6 : 5 }, traveler);
-      el("circle", { class: "r-traveler-dot", r: 2 }, traveler);
+      el("path", { class: "r-plane", d: "M11 0 L4 -1.5 L-1 -9 L-3.6 -9 L-0.6 -1.7 L-6.2 -1.5 L-8.6 -4.6 L-10.2 -4.6 L-8.8 0 L-10.2 4.6 L-8.6 4.6 L-6.2 1.5 L-0.6 1.7 L-3.6 9 L-1 9 L4 1.5 Z", transform: `scale(${desktop ? 1.7 : 1.4})` }, traveler);
     }
     roadPath = tRoad;
     mask.style.strokeDasharray = `${length} ${length}`;
@@ -683,8 +689,8 @@
     update();
   }
 
-  let prints = [], depth = [], roadOpen = false;
-  document.addEventListener("plane:landed", () => { roadOpen = true; update(); });
+  let prints = [], depth = [], roadOpen = false, cruise = 380;
+  document.addEventListener("plane:landed", (e) => { if (e.detail && e.detail.speed) cruise = Math.max(260, Math.min(520, e.detail.speed)); roadOpen = true; update(); });
   let pinAt = [], traveler = null, roadPath = null, shown = 0, loop = 0;
   // shown eases toward drawn, so the pen keeps moving a moment after you stop scrolling
   function paint() {
@@ -694,8 +700,9 @@
     prints.forEach((p) => shown >= p.f && p.el.classList.add("is-on")); // each step lands as the road reaches it
     if (traveler && roadPath) {
       const p = roadPath.at(length * shown);
-      traveler.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
-      traveler.style.opacity = shown > 0.002 && shown < 0.999 ? "1" : "0";
+      const q = roadPath.at(length * shown + 2);
+      traveler.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${((Math.atan2(q.y - p.y, q.x - p.x) * 180) / Math.PI).toFixed(1)})`);
+      traveler.style.opacity = roadOpen && shown < 0.999 ? "1" : "0"; // lands at Nice
     }
   }
   // the road draws itself at a steady, unhurried pace (about 450px of road a second),
@@ -704,8 +711,13 @@
   function tick(now) {
     const dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0.016;
     lastT = now;
-    const gap = drawn - shown, max = (800 * dt) / Math.max(1, length);
-    shown = Math.abs(gap) < 0.0005 ? drawn : shown + Math.sign(gap) * Math.min(Math.abs(gap) * 0.12, max);
+    const gap = drawn - shown, behind = gap * length;
+    const speed = behind > window.innerHeight * 1.2 ? 1100 : cruise; // px a second
+    const max = (speed * dt) / Math.max(1, length);
+    // steady speed; in the last 60px before where it is heading it slows to a gentle stop
+    // (that is where it waits for the visitor to scroll on)
+    const ease = behind < 60 ? Math.max(Math.abs(gap) * 0.08, (30 * dt) / Math.max(1, length)) : max;
+    shown = Math.abs(gap) < 0.0002 ? drawn : shown + Math.sign(gap) * Math.min(Math.abs(gap), max, ease);
     paint();
     if (shown === drawn) { loop = 0; lastT = 0; } else loop = requestAnimationFrame(tick);
   }
@@ -733,7 +745,7 @@
   if ("IntersectionObserver" in window) {
     // watch the sketch itself, and start when it is about a third of the way up the screen,
     // so every city draws in front of you rather than at (or below) the bottom edge
-    const seen = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.closest(".stop").classList.add("is-reached"); seen.unobserve(e.target); } }), { rootMargin: "0px 0px -32% 0px" });
+    const seen = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.closest(".stop").classList.add("is-reached"); seen.unobserve(e.target); } }), { rootMargin: "0px 0px -25% 0px" });
     survey.querySelectorAll(".stop .sky").forEach((sk) => seen.observe(sk));
   } else survey.querySelectorAll(".stop").forEach((st) => st.classList.add("is-reached", "has-road"));
 

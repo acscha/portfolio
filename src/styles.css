@@ -288,7 +288,7 @@ img.trail__art { object-fit: contain; border: 0; }
 .sky path, .sky circle { fill: none; stroke: var(--ink); stroke-width: 0.8; stroke-linecap: round; stroke-linejoin: round; }
 @media (min-width: 860px) { .sky path, .sky circle { stroke-width: 0.7; } }
 img.sky { max-height: 125px; object-fit: contain; object-position: left bottom; }
-.stop--life .sky { opacity: 0.5; }
+
 .sign__place { font-size: 2.7rem; line-height: 1.15; margin: 0; }
 .stop--life .sign__place { color: var(--ink-soft); }
 .sign__flag { font-size: 0.68rem; color: var(--burgundy); letter-spacing: 0.04em; margin: 0 0 2px; text-transform: uppercase; }
@@ -379,16 +379,19 @@ img.sky { max-height: 125px; object-fit: contain; object-position: left bottom; 
 html.is-locked { overflow: hidden; }
 
 /* ---------- road motion (JS adds .m-road only when motion is allowed) ---------- */
-html.m-road .stop .sky path { stroke-dasharray: 1 1; stroke-dashoffset: 1; transition: stroke-dashoffset 0.9s cubic-bezier(.45,.1,.3,1) calc(var(--i, 0) * 70ms); }
-html.m-road .stop.is-reached .sky path { stroke-dashoffset: 0; }
-html.m-road .stop .sky circle { opacity: 0; transition: opacity 0.4s ease 0.3s; }
-html.m-road .stop.is-reached .sky circle { opacity: 1; }
-html.m-road .stop__pin { transform: translate(-50%, -50%) scale(0); transition: transform 0.45s cubic-bezier(.3,1.6,.5,1); }
-html.m-road .stop.has-road .stop__pin { transform: translate(-50%, -50%) scale(1); }
+/* hidden straight away (no transition), animated only on the way in */
+html.m-road .stop .sky path { stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+/* every city takes the same time, however many lines it has: lines start over 0.7s, each draws in 0.9s */
+html.m-road .stop.is-reached .sky path { stroke-dashoffset: 0; transition: stroke-dashoffset 0.9s cubic-bezier(.45,.1,.3,1) calc(var(--i, 0) / var(--n, 16) * 0.7s); }
+html.m-road .stop .sky circle { opacity: 0; }
+html.m-road .stop.is-reached .sky circle { opacity: 1; transition: opacity 0.4s ease 0.3s; }
+html.m-road .stop__pin { transform: translate(-50%, -50%) scale(0); }
+html.m-road .stop.has-road .stop__pin { transform: translate(-50%, -50%) scale(1); transition: transform 0.45s cubic-bezier(.3,1.6,.5,1); }
 html.m-road .stop--destination.has-road .stop__pin { animation: beacon 2.6s ease-out 0.6s infinite; }
 @keyframes beacon { 0% { box-shadow: 0 0 0 0 rgba(125, 29, 26, 0.35); } 70%, 100% { box-shadow: 0 0 0 14px rgba(125, 29, 26, 0); } }
-.road__svg .r-traveler { fill: var(--paper); stroke: var(--burgundy); stroke-width: 1.3; }
-.road__svg .r-traveler-dot { fill: var(--burgundy); stroke: none; }
+.road__svg .r-plane { fill: var(--burgundy); stroke: none; }
+.road__svg .r-trav { transition: opacity 0.4s ease 0.2s; } /* appears at once (handover), fades out on landing in Nice */
+html .road__svg .r-trav[style*="opacity: 1"] { transition: none; }
 @media (prefers-reduced-motion: no-preference) {
   html.m-enter .hero__sky .sky path { stroke-dasharray: 1 1; animation: ink 1.4s cubic-bezier(.45,.1,.3,1) both; animation-delay: calc(0.3s + var(--i, 0) * 60ms); }
 }
@@ -535,8 +538,8 @@ html.m-road .stop--destination.has-road .stop__pin { animation: beacon 2.6s ease
 .sky .post__badge text { font: 600 9px var(--mono); fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
 /* the signpost is not drawn line by line: it drops in, whole, once the city has finished drawing */
 html.m-road .stop .sky .post path { stroke-dasharray: none; stroke-dashoffset: 0; transition: none; }
-html.m-road .stop .sky .post { opacity: 0; transform: translateY(-18px); transition: opacity 0.25s ease, transform 0.55s cubic-bezier(.3,1.6,.5,1); transition-delay: calc(var(--n, 12) * 70ms + 0.75s); }
-html.m-road .stop.is-reached .sky .post { opacity: 1; transform: none; }
+html.m-road .stop .sky .post { opacity: 0; transform: translateY(-18px); }
+html.m-road .stop.is-reached .sky .post { opacity: 1; transform: none; transition: opacity 0.25s ease, transform 0.55s cubic-bezier(.3,1.6,.5,1); transition-delay: 1.3s; }
 @media (min-width: 860px) { .sky--post { max-width: none; } }
 
 /* on narrow screens the line runs down the right margin past this text */
