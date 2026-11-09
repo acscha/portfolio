@@ -21,6 +21,8 @@ src/
 build.mjs            reads content/, fetches the Substack RSS, writes dist/
 scripts/serve.mjs    local preview server
 scripts/og.html      source for og.png
+scripts/trace-tangle.py   turns your scribble scan into assets/art/tangle.svg (npm run trace)
+src/thread.mjs       the hero thread: finished road, signs and tangle, written at build time
 netlify.toml         Netlify build settings
 .github/workflows/refresh-substack.yml   optional daily rebuild for fresh Substack cards
 ```
@@ -32,6 +34,31 @@ Anything written in `[SQUARE BRACKETS]` shows on the site as a highlighted place
 ```bash
 grep -rn "\[ADD\|\[PROJECT\|\[SUBSTACK" content
 ```
+
+## The hero tangle
+
+The hero opens with a scribble of burgundy thread that pulls straight into the road. Until you add yours, it uses a plain geometric placeholder loop, and the site shows a `[PLACEHOLDER TANGLE]` note under it.
+
+To swap in your own drawing:
+
+1. Draw a scribble in pen or thread on plain white paper. Darker ink and a plain background trace best. Leave two loose ends.
+2. Scan it or photograph it straight on, in good light, and crop to the drawing.
+3. Save it as `assets/art/tangle.png` (or `tangle.jpg`).
+4. Trace it into one continuous line (needs Python 3 with Pillow and numpy, a one-time `python3 -m pip install pillow numpy`):
+
+```bash
+npm run trace
+```
+
+5. Rebuild the site:
+
+```bash
+npm run build
+```
+
+The trace writes `assets/art/tangle.svg`. Open it in a browser to check it looks like your drawing before you rebuild. If it does not, try a cleaner scan (darker line, plainer paper). The hero picks up `tangle.svg` automatically and the placeholder note disappears.
+
+The animation plays once, after the fonts load, and takes 3 seconds. Visitors who have reduced motion turned on, or no JavaScript, see the finished road straight away.
 
 ## Run it locally
 

@@ -8,13 +8,17 @@
   --ink: #24211d;
   --ink-soft: #5d564e;
   --hair: rgba(36, 33, 29, 0.2);
-  --grid: rgba(36, 33, 29, 0.05);
+  --grid: rgba(62, 26, 45, 0.07); /* faded plum */
   --line: 1.3px;
   --olive: #55612f;
   --terracotta: #a4482a;
   --ochre: #c08a2d;
   --lavender: #8d79c4;
   --lavender-deep: #64519e;
+  /* the thread and the road (brand colors) */
+  --plum: #3E1A2D;
+  --burgundy: #7D1D1A;
+  --parchment-light: #EFE8D8;
 
   --serif: "Fraunces", Georgia, "Times New Roman", serif;
   --sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -152,10 +156,59 @@ img.hero__art { object-fit: cover; border-radius: 6px; }
   .hero { min-height: calc(100svh - 61px); display: grid; align-content: center; padding-block: 48px; }
 }
 
+/* ---------- the hero thread ---------- */
+#main { position: relative; }
+.hero { position: relative; }
+.hero::before {
+  content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none;
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 80%, transparent);
+  mask-image: linear-gradient(to bottom, #000 80%, transparent);
+}
+.thread { aspect-ratio: auto; position: relative; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.thread__svg { display: block; width: 100%; height: auto; overflow: visible; margin-inline: auto; }
+.thread__svg--d { max-width: 440px; }
+.thread__svg--m { display: none; }
+@media (max-width: 639px) { .thread__svg--d { display: none; } .thread__svg--m { display: block; } }
+.thread path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.thread__road, .thread__tangle { stroke: var(--burgundy); stroke-width: 1.8; }
+.thread__road { stroke-dasharray: 6 8; }
+.thread__halo, .thread__tangle-halo { stroke: var(--paper); stroke-width: 8; }
+.thread__tangle, .thread__tangle-halo { display: none; }
+.thread__knot, .sign-s__dot { fill: var(--burgundy); }
+.sign-s__post { stroke: var(--burgundy); stroke-width: 1.2; }
+.sign-s__plate { fill: var(--parchment-light); stroke: var(--burgundy); stroke-width: 1; }
+.sign-s__city { font: 500 11px var(--mono); fill: var(--plum); }
+.sign-s__yrs { font: 400 9.5px var(--mono); fill: var(--plum); fill-opacity: 0.75; }
+/* before and during the animation (JS on, motion allowed); without JS this never applies */
+html.m-thread .thread:not(.is-done) :is(.thread__tangle, .thread__tangle-halo) { display: inline; }
+html.m-thread .thread:not(.is-done) :is(.thread__road, .thread__halo, .sign-s__dot, .sign-s__post, .sign-s__plate, .sign-s__yrs) { opacity: 0; }
+html.m-thread .thread:not(.is-done) .sign-s__label { transform: translate(var(--fx), var(--fy)) rotate(var(--fr)); }
+html.m-thread .thread:not(.is-done) .sign-s__city { opacity: var(--fo); }
+.thread__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 44px; margin: 4px 0 0; justify-content: flex-end; }
+.thread__replay { font: 0.72rem/1 var(--mono); color: var(--burgundy); background: none; border: 0; padding: 0 4px; min-height: 44px; cursor: pointer; text-decoration: underline; text-underline-offset: 0.25em; text-decoration-thickness: 1px; }
+.thread__replay:hover { color: var(--plum); }
+.thread__foot mark { font-size: 0.66rem; }
+
+/* the stretch of road between the hero and the map, drawn by main.js */
+.road-link { position: absolute; left: 0; top: 0; width: 100%; height: 10px; overflow: visible; pointer-events: none; z-index: -1; }
+.road-link path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.road-link .r-halo { stroke: var(--paper); stroke-width: 8; }
+.road-link .r-line { stroke: var(--burgundy); stroke-width: 1.8; stroke-dasharray: 6 8; }
+.trail--linked { height: 96px; }
+@media (max-width: 859px) {
+  /* the road runs down the left edge here, so these sections step in beside it */
+  .about__inner, .road .section__head { padding-left: 46px; }
+}
+@media (min-width: 860px) {
+  .road .section__head { max-width: 74%; }
+}
+
 /* ---------- dotted trail between sections ---------- */
 .trail { position: relative; height: 96px; max-width: var(--max); margin-inline: auto; }
 .trail svg { position: absolute; left: 50%; width: 120px; height: 100%; transform: translateX(-50%); overflow: visible; }
-.trail path { fill: none; stroke: var(--ink); stroke-opacity: 0.45; stroke-width: 1.4; stroke-dasharray: 0.5 7; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.trail path { fill: none; stroke: var(--burgundy); stroke-opacity: 0.5; stroke-width: 1.4; stroke-dasharray: 0.5 7; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .trail__art { position: absolute; top: 50%; left: calc(50% + 70px); transform: translateY(-50%); width: 72px; height: 72px; padding: 4px; }
 .trail--flip .trail__art { left: auto; right: calc(50% + 70px); }
 .trail__art span { font-size: 0.6rem; }
@@ -206,7 +259,7 @@ img.trail__art { object-fit: contain; border: 0; }
 .road__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 1; }
 .road__svg path, .road__svg line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .road__svg .r-halo { stroke: var(--paper); }
-.road__svg .r-line { stroke: var(--ink); }
+.road__svg .r-line { stroke: var(--burgundy); stroke-dasharray: 6 8; }
 .road__svg .r-tick { stroke: var(--ink); stroke-opacity: 0.35; stroke-width: 0.8; }
 .road__svg .r-mark { stroke: var(--olive); stroke-width: 1.2; }
 .road__svg .r-mark .leaf { fill: none; }
@@ -222,10 +275,10 @@ img.trail__art { object-fit: contain; border: 0; }
 .stop__pin {
   position: absolute; left: var(--pin-x); top: var(--pin-y, 112px); z-index: 3;
   width: 11px; height: 11px; transform: translate(-50%, -50%);
-  border-radius: 50%; background: var(--paper); border: 1.4px solid var(--ink);
+  border-radius: 50%; background: var(--paper); border: 1.6px solid var(--burgundy);
 }
-.stop--life .stop__pin { width: 8px; height: 8px; border-color: var(--ink-soft); }
-.stop--destination .stop__pin { width: 15px; height: 15px; background: var(--lavender); border-color: var(--lavender-deep); box-shadow: 0 0 0 5px rgba(141, 121, 196, 0.18); }
+.stop--life .stop__pin { width: 8px; height: 8px; }
+.stop--destination .stop__pin { width: 15px; height: 15px; background: var(--burgundy); box-shadow: 0 0 0 5px rgba(125, 29, 26, 0.14); }
 
 /* a stop: skyline, the name in a script hand, then the facts */
 .sign { position: relative; margin-left: var(--sign-x); }
@@ -331,9 +384,9 @@ html.m-road .stop.is-reached .sky circle { opacity: 1; }
 html.m-road .stop__pin { transform: translate(-50%, -50%) scale(0); transition: transform 0.45s cubic-bezier(.3,1.6,.5,1); }
 html.m-road .stop.is-reached .stop__pin { transform: translate(-50%, -50%) scale(1); }
 html.m-road .stop--destination.is-reached .stop__pin { animation: beacon 2.6s ease-out 0.6s infinite; }
-@keyframes beacon { 0% { box-shadow: 0 0 0 0 rgba(141, 121, 196, 0.45); } 70%, 100% { box-shadow: 0 0 0 14px rgba(141, 121, 196, 0); } }
-.road__svg .r-traveler { fill: var(--paper); stroke: var(--ink); stroke-width: 1.3; }
-.road__svg .r-traveler-dot { fill: var(--terracotta); stroke: none; }
+@keyframes beacon { 0% { box-shadow: 0 0 0 0 rgba(125, 29, 26, 0.35); } 70%, 100% { box-shadow: 0 0 0 14px rgba(125, 29, 26, 0); } }
+.road__svg .r-traveler { fill: var(--paper); stroke: var(--burgundy); stroke-width: 1.3; }
+.road__svg .r-traveler-dot { fill: var(--burgundy); stroke: none; }
 @media (prefers-reduced-motion: no-preference) {
   html.m-enter .hero__sky .sky path { stroke-dasharray: 1 1; animation: ink 1.4s cubic-bezier(.45,.1,.3,1) both; animation-delay: calc(0.3s + var(--i, 0) * 60ms); }
 }
@@ -452,3 +505,7 @@ img.card__corner { object-fit: contain; border: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+@media (max-width: 639px) { .thread__foot { justify-content: flex-start; padding-left: 46px; } }
+/* the replay link keeps its space while hidden, so nothing moves when it appears */
+.thread__replay[hidden] { display: inline-block; visibility: hidden; }
+@media (min-width: 860px) { .trail--linked .trail__art, .trail--linked.trail--flip .trail__art { left: auto; right: 0; } }

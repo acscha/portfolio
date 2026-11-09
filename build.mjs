@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { SKYLINES, GROUND, GROUND_DOTS, HEART } from "./src/skylines.mjs";
+import { renderThread } from "./src/thread.mjs";
 
 const ROOT = path.dirname(new URL(import.meta.url).pathname);
 const DIST = path.join(ROOT, "dist");
@@ -459,8 +460,9 @@ const absBase = !isPh(site.siteUrl) ? site.siteUrl.replace(/\/$/, "") : (process
 if (!absBase) warnings.push("siteUrl is a placeholder, so og:image is relative. LinkedIn needs an absolute URL: set siteUrl in content/site.json.");
 const titleBase = `${site.name} · Product Manager, Data and AI`;
 
-const trail = (prefix, flip = false) => `<div class="trail${flip ? " trail--flip" : ""}" aria-hidden="true">
-    <svg viewBox="0 0 200 120" preserveAspectRatio="none" focusable="false"><path d="M100 0 C 100 40, ${flip ? 150 : 50} 40, ${flip ? 150 : 50} 60 S 100 80, 100 120"/></svg>
+// linked = the road itself runs through this gap (drawn by main.js), so no dotted trail
+const trail = (prefix, flip = false, linked = false) => `<div class="trail${flip ? " trail--flip" : ""}${linked ? " trail--linked" : ""}" aria-hidden="true">
+    ${linked ? "" : `<svg viewBox="0 0 200 120" preserveAspectRatio="none" focusable="false"><path d="M100 0 C 100 40, ${flip ? 150 : 50} 40, ${flip ? 150 : 50} 60 S 100 80, 100 120"/></svg>`}
     ${artSlot("divider", "divider doodle", "trail__art", prefix)}
   </div>`;
 
@@ -501,7 +503,7 @@ ${canon ? `<meta property="og:url" content="${esc(canon)}">` : ""}
     sameAs: [site.linkedin],
     knowsLanguage: site.languages,
   })}</script>
-<script>document.documentElement.classList.add("m-enter")</script>
+<script>(function(h){h.classList.add("m-enter");if(!matchMedia("(prefers-reduced-motion: reduce)").matches){h.classList.add("m-thread");setTimeout(function(){if(!window.__thread)h.classList.remove("m-thread")},4000)}})(document.documentElement)</script>
 <script src="${prefix}main.js" defer></script>
 </head>
 <body class="${bodyClass}">
@@ -531,7 +533,10 @@ function renderHome(feed) {
   const prefix = "";
   const about = markdown(fs.readFileSync(path.join(ROOT, "content/about.md"), "utf8"));
   const dest = stops[stops.length - 1];
+  const thread = renderThread({ ROOT, stops, isPh, yearLabel, esc, warnings });
+  if (thread.placeholder) warnings.push("Hero tangle is a placeholder. Add assets/art/tangle.png and run `npm run trace`.");
   const body = `
+<svg class="road-link" aria-hidden="true" focusable="false"></svg>
 <section class="hero" id="top" aria-labelledby="hero-title" data-enter>
   <div class="wrap hero__inner split">
     <div class="hero__text">
@@ -545,17 +550,20 @@ function renderHome(feed) {
       </p>
       <p class="hero__langs mono">${site.languages.join(" · ")}</p>
     </div>
-    ${art("banner") ? artSlot("banner", "", "hero__art", prefix) : `<div class="hero__art hero__sky"><!-- your watercolor replaces this: assets/art/banner.png -->${skyline(dest, prefix)}</div>`}
+    <div class="hero__art thread" data-thread>
+      ${thread.html}
+      <p class="thread__foot"><button class="thread__replay mono" type="button" hidden>replay</button>${thread.placeholder ? ' <mark class="ph">[PLACEHOLDER TANGLE: add assets/art/tangle.png]</mark>' : ""}</p>
+    </div>
   </div>
 </section>
-${trail(prefix)}
+${trail(prefix, false, true)}
 <section class="section about" id="about" aria-labelledby="about-title">
   <div class="wrap about__inner split">
     <h2 id="about-title">About</h2>
     <div class="prose">${about}</div>
   </div>
 </section>
-${trail(prefix, true)}
+${trail(prefix, true, true)}
 ${renderRoad(prefix)}
 ${trail(prefix)}
 ${renderProjects(prefix)}

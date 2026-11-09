@@ -74,7 +74,7 @@
     viewBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === v)));
     panels.forEach((p) => (p.hidden = p.dataset.panel !== v));
     try { localStorage.setItem("road-view", v); } catch (e) {}
-    if (v === "map") requestAnimationFrame(drawRoad);
+    requestAnimationFrame(drawRoad);
   };
   viewBtns.forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
   try { const saved = localStorage.getItem("road-view"); if (saved === "ledger") setView("ledger"); } catch (e) {}
@@ -117,6 +117,106 @@
     byId.forEach((_, id) => { const s = document.getElementById(id); if (s) io.observe(s); });
   }
 
+  // ---------- the hero thread: a tangle pulls straight into the road ----------
+  // Timeline (s): 0-0.6 tangle wobbles, 0.6-2.0 it unravels into the road, 1.6-2.6 labels
+  // land on their stops, 2.2-3.0 the thread becomes a running stitch. Plays once; "replay" repeats.
+  const H = document.documentElement;
+  const TH = document.querySelector("[data-thread]");
+  const cl = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+  const io = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(2 - 2 * x, 3) / 2);
+  const oc = (x) => 1 - Math.pow(1 - x, 3);
+  let gap = H.classList.contains("m-thread") ? 0 : 8; // 0 = solid thread, 8 = running stitch
+  let link = null, v = null, sc = 1, labels = [], run = 0, t0 = 0;
+  const thread = { exit: null };
+  if (TH) {
+    window.__thread = 1;
+    const replay = TH.querySelector(".thread__replay");
+    const stitch = (g) => {
+      gap = g;
+      if (v) v.road.style.strokeDasharray = `${(14 - g) / sc} ${g / sc}`;
+      if (link) link.style.strokeDasharray = `${14 - g} ${g}`;
+    };
+    const measure = () => {
+      v = [...TH.querySelectorAll("svg")].find((x) => x.getClientRects().length);
+      if (!v) return;
+      sc = v.getBoundingClientRect().width / v.viewBox.baseVal.width || 1;
+      const q = (c) => v.querySelector(c);
+      Object.assign(v, { road: q(".thread__road"), halo: q(".thread__halo"), tg: q(".thread__tangle"), th: q(".thread__tangle-halo") });
+      const L = v.road.getTotalLength();
+      // each stop sits on the road at its share of the road's length
+      labels = [...v.querySelectorAll(".sign-s")].map((g) => {
+        const p = v.road.getPointAtLength(+g.dataset.at * L), l = g.querySelector(".sign-s__label"), cs = getComputedStyle(l);
+        g.setAttribute("transform", `translate(${p.x} ${p.y})`);
+        const n = (k) => parseFloat(l.style.getPropertyValue(k));
+        return { l, x: +l.dataset.x, y: +l.dataset.y, fx: n("--fx"), fy: n("--fy"), fr: n("--fr"), fo: n("--fo"), city: g.querySelector(".sign-s__city"), rest: g.querySelectorAll(".sign-s__dot,.sign-s__post,.sign-s__plate,.sign-s__yrs") };
+      });
+      if (!v.T) {
+        // resample tangle and road to the same number of points (once per layout)
+        const N = +v.dataset.n, tl = v.tg.getTotalLength();
+        v.d0 = v.tg.getAttribute("d"); v.T = []; v.R = [];
+        for (let i = 0; i < N; i++) { v.T.push(v.tg.getPointAtLength((tl * i) / (N - 1))); v.R.push(v.road.getPointAtLength((L * i) / (N - 1))); }
+      }
+      stitch(gap);
+    };
+    // where the hero road ends on screen, and its length in px, for the road below to continue from
+    thread.exit = () => {
+      measure();
+      if (!v) return null;
+      const L = v.road.getTotalLength(), p = v.road.getPointAtLength(L), m = v.road.getScreenCTM();
+      return { x: m.a * p.x + m.c * p.y + m.e, y: m.b * p.x + m.d * p.y + m.f, len: L * sc };
+    };
+    const frame = (t) => {
+      const N = v.T.length, tau = cl((t - 0.6) / 1.4), w = 1.6 * (1 - cl((t - 0.6) / 0.6));
+      if (t < 2) {
+        let d = "";
+        for (let i = 0; i < N; i++) {
+          // both ends are anchored; the middle lets go last, as if pulled taut from both ends
+          const u = i / (N - 1), p = io(cl((tau - 0.3 * (1 - Math.abs(2 * u - 1))) / 0.7)), a = v.T[i], b = v.R[i], k = (1 - p) * w * Math.sin(Math.PI * u);
+          d += (i ? "L" : "M") + (a.x + (b.x - a.x) * p + Math.sin(t * 5 + i * 0.21) * k).toFixed(1) + " " + (a.y + (b.y - a.y) * p + Math.cos(t * 4.3 + i * 0.17) * k).toFixed(1);
+        }
+        v.tg.setAttribute("d", d); v.th.setAttribute("d", d);
+      } else if (v.tg.style.display !== "none") {
+        v.tg.style.display = v.th.style.display = "none";
+        v.road.style.opacity = v.halo.style.opacity = 1;
+      }
+      labels.forEach((o, j) => {
+        const q = oc(cl((t - 1.6 - 0.1 * j) / 0.55)), bob = Math.sin(t * 2 + j) * 2 * (1 - q);
+        o.l.style.transform = `translate(${o.fx + (o.x - o.fx) * q}px,${o.fy + (o.y - o.fy) * q + bob}px) rotate(${o.fr * (1 - q)}deg)`;
+        o.city.style.opacity = o.fo + (1 - o.fo) * cl((t - 2.2) / 0.8);
+        o.rest.forEach((e) => (e.style.opacity = cl((t - 2.2 - 0.05 * j) / 0.6)));
+      });
+      stitch(8 * io(cl((t - 2.2) / 0.8)));
+    };
+    const reset = (e) => (e.style.opacity = e.style.display = e.style.transform = "");
+    const done = () => {
+      run = 0;
+      TH.classList.add("is-done");
+      labels.forEach((o) => { reset(o.l); reset(o.city); o.rest.forEach(reset); });
+      if (v) { v.tg.setAttribute("d", v.d0); v.th.setAttribute("d", v.d0); [v.tg, v.th, v.road, v.halo].forEach(reset); }
+      stitch(8);
+      replay.hidden = !H.classList.contains("m-thread");
+    };
+    const step = (now) => { const t = (now - t0) / 1000; if (t >= 3) return done(); frame(t); run = requestAnimationFrame(step); };
+    const play = () => {
+      if (run || reduce.matches || !H.classList.contains("m-thread")) return;
+      measure();
+      if (!v) return;
+      TH.classList.remove("is-done");
+      replay.hidden = true;
+      t0 = performance.now();
+      run = requestAnimationFrame(step);
+    };
+    TH.addEventListener("click", play);
+    if (reduce.matches || !H.classList.contains("m-thread")) done();
+    else
+      Promise.race([document.fonts ? document.fonts.ready : 0, new Promise((r) => setTimeout(r, 700))]).then(() => {
+        measure();
+        if (!("IntersectionObserver" in window)) return play();
+        const ob = new IntersectionObserver((e) => { if (e[0].isIntersecting) { ob.disconnect(); play(); } }, { threshold: 0.3 });
+        ob.observe(TH);
+      });
+  }
+
   // ---------- the road ----------
   const survey = document.querySelector(".survey");
   const svg = survey && survey.querySelector(".road__svg");
@@ -148,53 +248,89 @@
   }
 
   function drawRoad() {
-    if (!survey.offsetParent) return; // hidden (ledger view)
-    const box = survey.getBoundingClientRect();
+    // Map view measures from the survey; Ledger view only needs the stretch down to the table.
+    const o = survey.offsetParent ? survey : document.querySelector(".road__ledger");
+    if (!o || !o.offsetParent) return;
+    const mapOn = o === survey;
+    const box = o.getBoundingClientRect();
     const W = box.width, H = survey.clientHeight;
     const desktop = W >= 820;
-    // pin each stop where its skyline's ground line sits
-    survey.querySelectorAll(".stop").forEach((stop) => {
-      const sky = stop.querySelector(".sky");
-      const body = stop.querySelector(".stop__body");
-      if (!sky || !body) return;
-      const r = sky.getBoundingClientRect(), top = r.top - body.getBoundingClientRect().top;
-      if (r.height) stop.style.setProperty("--pin-y", `${Math.round(top + r.height * (sky.tagName === "IMG" ? 0.96 : 0.88))}px`);
-    });
-    const pins = [...survey.querySelectorAll(".stop__pin")].map((p) => {
-      const r = p.getBoundingClientRect();
-      const stop = p.closest(".stop");
-      return { x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top, shift: Number(stop.dataset.shift || 0) };
-    });
-    if (!pins.length) return;
-
-    // A winding road through the pins: extra bends between stops, more of them
-    // where the data says company type or industry changed (data-shift).
-    // It stays in the open band between the signs.
-    const lo = desktop ? W * 0.37 : Math.max(5, pins[0].x - 15);
-    const hi = desktop ? W * 0.63 : pins[0].x + 15;
+    let pins = [];
+    if (mapOn) {
+      // pin each stop where its skyline's ground line sits
+      survey.querySelectorAll(".stop").forEach((stop) => {
+        const sky = stop.querySelector(".sky");
+        const body = stop.querySelector(".stop__body");
+        if (!sky || !body) return;
+        const r = sky.getBoundingClientRect(), top = r.top - body.getBoundingClientRect().top;
+        if (r.height) stop.style.setProperty("--pin-y", `${Math.round(top + r.height * (sky.tagName === "IMG" ? 0.96 : 0.88))}px`);
+      });
+      pins = [...survey.querySelectorAll(".stop__pin")].map((p) => {
+        const r = p.getBoundingClientRect();
+        const stop = p.closest(".stop");
+        return { x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top, shift: Number(stop.dataset.shift || 0) };
+      });
+    }
+    const sx = pins.length ? pins[0].x : 20; // the left-edge line on narrow screens
+    const lo = desktop ? W * 0.37 : Math.max(5, sx - 15);
+    const hi = desktop ? W * 0.63 : sx + 15;
     const mid = (lo + hi) / 2, amp = (hi - lo) / 2;
-    const pts = [{ x: pins[0].x, y: 0 }];
-    // one lazy bend before the first stop
-    if (pins[0].y > 80) pts.push({ x: desktop ? mid + amp * 0.7 : hi, y: pins[0].y * 0.5 });
-    pts.push(pins[0]);
-    for (let i = 1; i < pins.length; i++) {
-      const a = pins[i - 1], b = pins[i];
-      const dir = desktop ? (b.x >= a.x ? 1 : -1) : (i % 2 ? 1 : -1);
-      const n = Math.max(1, Math.min(4, Math.round((b.y - a.y) / (desktop ? 150 : 170)) + b.shift));
-      for (let k = 1; k <= n; k++) {
-        const side = (k % 2 ? -1 : 1) * dir * (n % 2 ? -1 : 1);
-        const f = 0.8 + 0.2 * Math.sin(i * 2.1 + k); // a little irregular, like a hand
-        pts.push({ x: mid + side * amp * f, y: a.y + ((b.y - a.y) * k) / (n + 1) });
+
+    // One road from the end of the hero thread: through About, past the section head, then the stops.
+    const pts = [];
+    const ex = thread.exit && thread.exit();
+    const rel = (id) => { const r = document.getElementById(id).getBoundingClientRect(); return { t: r.top - box.top, b: r.bottom - box.top }; };
+    if (ex) {
+      const ab = rel("about"), rs = rel("road");
+      const X = (f, n) => (desktop ? W * f : sx + n);
+      pts.push({ x: ex.x - box.left, y: ex.y - box.top },
+        { x: X(0.4, 7), y: ab.t + 10 }, { x: X(0.36, -5), y: (ab.t + ab.b) / 2 }, { x: X(0.41, 6), y: ab.b - 10 },
+        { x: X(0.86, -4), y: rs.t + 40 }, { x: X(0.84, 5), y: (rs.t + 40) / 2 - 20 });
+    }
+    const seam = pts.length;
+    pts.push({ x: desktop ? (mapOn ? W * 0.78 : W * 0.84) : sx, y: 0 });
+    if (pins.length) {
+      // one lazy bend before the first stop
+      if (pins[0].y > 80) pts.push({ x: desktop ? mid + amp * 0.7 : hi, y: pins[0].y * 0.5 });
+      pts.push(pins[0]);
+      // extra bends between stops, more of them where company type or industry changed (data-shift)
+      for (let i = 1; i < pins.length; i++) {
+        const a = pins[i - 1], b = pins[i];
+        const dir = desktop ? (b.x >= a.x ? 1 : -1) : (i % 2 ? 1 : -1);
+        const n = Math.max(1, Math.min(4, Math.round((b.y - a.y) / (desktop ? 150 : 170)) + b.shift));
+        for (let k = 1; k <= n; k++) {
+          const side = (k % 2 ? -1 : 1) * dir * (n % 2 ? -1 : 1);
+          const f = 0.8 + 0.2 * Math.sin(i * 2.1 + k); // a little irregular, like a hand
+          pts.push({ x: mid + side * amp * f, y: a.y + ((b.y - a.y) * k) / (n + 1) });
+        }
+        pts.push(b);
       }
-      pts.push(b);
     }
-    // Catmull-Rom through every point, as cubic Beziers
-    let d = `M ${pts[0].x} ${pts[0].y}`;
-    for (let i = 0; i < pts.length - 1; i++) {
-      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
-      const t = 6;
-      d += ` C ${(p1.x + (p2.x - p0.x) / t).toFixed(1)} ${(p1.y + (p2.y - p0.y) / t).toFixed(1)}, ${(p2.x - (p3.x - p1.x) / t).toFixed(1)} ${(p2.y - (p3.y - p1.y) / t).toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+    // Catmull-Rom through every point, as cubic Beziers; it leaves the hero heading straight down
+    const P = [{ x: pts[0].x, y: pts[0].y - 60 }, ...pts, pts[pts.length - 1]];
+    const seg = (i) => {
+      const p0 = P[i], p1 = P[i + 1], p2 = P[i + 2], p3 = P[i + 3] || p2, f = (n) => n.toFixed(1);
+      return ` C ${f(p1.x + (p2.x - p0.x) / 6)} ${f(p1.y + (p2.y - p0.y) / 6)}, ${f(p2.x - (p3.x - p1.x) / 6)} ${f(p2.y - (p3.y - p1.y) / 6)}, ${f(p2.x)} ${f(p2.y)}`;
+    };
+    let dLink = `M ${pts[0].x} ${pts[0].y}`, d = `M ${pts[seam].x} ${pts[seam].y}`;
+    for (let i = 0; i < pts.length - 1; i++) i < seam ? (dLink += seg(i)) : (d += seg(i));
+
+    // the stretch above the map lives in its own layer behind the page content
+    let linkLen = 0;
+    const layer = document.querySelector(".road-link");
+    if (layer && ex) {
+      const m = layer.parentElement.getBoundingClientRect();
+      layer.style.height = `${box.top - m.top + 2}px`;
+      layer.replaceChildren();
+      const lg = el("g", { transform: `translate(${box.left - m.left} ${box.top - m.top})` }, layer);
+      el("path", { d: dLink, class: "r-halo" }, lg);
+      link = el("path", { d: dLink, class: "r-line" }, lg);
+      link.style.strokeDasharray = `${14 - gap} ${gap}`;
+      link.style.strokeDashoffset = String(ex.len % 14); // the stitch carries on from the hero
+      linkLen = link.getTotalLength();
     }
+    if (!mapOn || !pins.length) return;
+    const phase = ((ex ? ex.len : 0) + linkLen) % 14;
 
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     svg.style.height = H + "px";
@@ -207,7 +343,8 @@
 
     const g = el("g", { mask: "url(#road-reveal)" }, svg);
     el("path", { d, class: "r-halo", "stroke-width": 9 }, g); // the pen line breaks the grid
-    const center = el("path", { d, class: "r-line", "stroke-width": 1.5 }, g);
+    const center = el("path", { d, class: "r-line", "stroke-width": 1.8 }, g);
+    center.style.strokeDashoffset = String(phase);
 
     // tick marks along the road, like a surveyor's chain
     length = center.getTotalLength();
@@ -294,7 +431,7 @@
 
   const schedule = (fn) => { let id = 0; return () => { cancelAnimationFrame(id); id = requestAnimationFrame(fn); }; };
   window.addEventListener("scroll", schedule(update), { passive: true });
-  if ("ResizeObserver" in window) new ResizeObserver(schedule(drawRoad)).observe(survey);
+  if ("ResizeObserver" in window) { const ro = new ResizeObserver(schedule(drawRoad)); ro.observe(survey); ro.observe(document.getElementById("main")); }
   else window.addEventListener("resize", schedule(drawRoad));
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawRoad);
   drawRoad();
