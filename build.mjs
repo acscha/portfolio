@@ -604,7 +604,7 @@ function renderHome(feed) {
 ${trail(prefix, false, true)}
 <section class="section about" id="about" aria-labelledby="about-title">
   <div class="wrap about__inner split">
-    <h2 id="about-title">About</h2>
+    <h2 id="about-title">About me</h2>
     <div class="prose">${about}</div>
   </div>
 </section>

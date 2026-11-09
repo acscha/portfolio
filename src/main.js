@@ -132,7 +132,7 @@
     const road = document.getElementById("road"), bar = document.querySelector(".topbar");
     const from = window.scrollY, to = Math.max(from, road.getBoundingClientRect().top + from - (bar ? bar.offsetHeight : 0) + 8);
     const follow = from < 40 && to > from + 40; // only if the visitor has not scrolled yet
-    const D = follow ? Math.min(5, Math.max(3, (to - from) / 380)) : 0.6;
+    const D = follow ? Math.min(10, Math.max(6.5, (to - from) / 170)) : 0.6;
     let t0 = 0, stop = false, y = from;
     const quit = () => { stop = true; };
     const evs = ["wheel", "touchstart", "keydown", "mousedown"];
@@ -140,12 +140,12 @@
     const tick = (now) => {
       t0 ||= now;
       const k = cl((now - t0) / 1000 / D);
-      linkF = Math.max(linkF, stop ? Math.min(1, linkF + 0.06) : io(k));
+      linkF = Math.max(linkF, stop ? Math.min(1, linkF + 0.04) : 0.5 - 0.5 * Math.cos(Math.PI * k)); // gentle start and finish
       const tip = setLink(linkF);
       if (follow && !stop) {
         // keep the plane a little above the middle of the screen; never scroll back up
         const want = linkF >= 1 ? to : Math.min(to, Math.max(from, tip ? tip - innerHeight * 0.45 : y));
-        y = Math.max(y, y + (want - y) * 0.12);
+        y = Math.max(y, y + (want - y) * 0.06);
         window.scrollTo(0, y);
       }
       if (linkF < 1 || (follow && !stop && to - y > 2)) requestAnimationFrame(tick);
@@ -310,12 +310,16 @@
       pts.push({ x: ex.x - box.left, y: ex.y - box.top });
       // narrow screens: stay in the right margin past the hero text, then cross over to the left
       if (!desktop) pts.push({ x: ex.x - box.left, y: rel("top").b - 30 });
-      // two loop-the-loops beside the About heading (wide screens) or in the left margin (narrow):
-      // a prolate cycloid running down the page, which loops back on itself while b > a
-      const b = desktop ? 72 : 15, cx = desktop ? W * 0.27 : sx - b;
-      const y0 = desktop ? ab.t + 110 : ab.t + 34, y1 = desktop ? Math.max(y0 + 160, ab.b - 60) : y0 + 130;
-      const T = 4 * Math.PI, a = (y1 - y0) / T;
-      for (let k = 0; k <= 32; k++) { const t = (k / 32) * T; pts.push({ x: cx + b - b * Math.cos(t), y: y0 + a * t - b * Math.sin(t) }); }
+      // two loops right around the "About me" heading: in at the top, anticlockwise twice,
+      // out at the bottom, drifting down a little so the two circles do not sit on top of each other
+      const h = document.getElementById("about-title").getBoundingClientRect();
+      const hx = h.left - box.left + h.width / 2, hy = h.top - box.top + h.height / 2;
+      const rx = h.width / 2 + (desktop ? 40 : 26), ry = h.height / 2 + (desktop ? 34 : 20);
+      for (let k = 0; k <= 60; k++) {
+        // wide: out at the bottom, heading right; narrow: out on the left side, onto the left-edge line
+        const u = k / 60, th = -Math.PI / 2 - u * (desktop ? 5 : 4.5) * Math.PI;
+        pts.push({ x: hx + rx * Math.cos(th), y: hy + ry * Math.sin(th) + u * 12 });
+      }
       pts.push({ x: X(0.41, 6), y: ab.b - 10 }, { x: X(0.86, -4), y: rs.t + 40 }, { x: X(0.84, 5), y: (rs.t + 40) / 2 - 20 });
     }
     const seam = pts.length;
@@ -367,7 +371,7 @@
       setLink = (f) => {
         mp.style.strokeDashoffset = String(ml * (1 - f));
         const s0 = ml * f, p = link.getPointAtLength(s0), q = link.getPointAtLength(Math.min(ml, s0 + 2));
-        plane.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${((Math.atan2(q.y - p.y, q.x - p.x) * 180) / Math.PI).toFixed(1)})`);
+        plane.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${((Math.atan2(q.y - p.y, q.x - p.x) * 180) / Math.PI).toFixed(1)}) scale(${desktop ? 1.7 : 1.4})`);
         plane.style.opacity = f > 0.001 && f < 0.995 ? "1" : "0";
         return top + p.y; // the plane's position on the page
       };
