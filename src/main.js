@@ -3,15 +3,69 @@
   const NS = "http://www.w3.org/2000/svg";
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-  // ---------- stop notes: tap to expand ----------
-  document.querySelectorAll(".sign__more").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const stop = btn.closest(".stop");
-      const open = !stop.classList.contains("is-open");
-      stop.classList.toggle("is-open", open);
-      btn.setAttribute("aria-expanded", String(open));
+  // ---------- open a stop: the sign expands into a panel ----------
+  const panel = document.getElementById("stop-panel");
+  const panelBody = panel && panel.querySelector(".panel__body");
+  let opener = null;
+  const ease = "cubic-bezier(.2,.7,.2,1)";
+  // FLIP: start the panel at the clicked sign's box and grow it to its own.
+  function grow(from, reverse) {
+    if (reduce.matches || !from || !panel.animate) return null;
+    const a = from.getBoundingClientRect(), b = panel.getBoundingClientRect();
+    if (!a.width || !b.width) return null;
+    const t = `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width}, ${Math.max(0.05, a.height / b.height)})`;
+    const frames = [{ transform: t, opacity: 0.2, transformOrigin: "0 0", borderRadius: "28px" }, { transform: "none", opacity: 1, transformOrigin: "0 0", borderRadius: "14px" }];
+    panelBody.animate([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }], { duration: reverse ? 160 : 420, easing: "ease", direction: reverse ? "reverse" : "normal" });
+    return panel.animate(frames, { duration: reverse ? 260 : 440, easing: ease, direction: reverse ? "reverse" : "normal" });
+  }
+  function fill(id) {
+    const tpl = document.getElementById(`tpl-${id}`);
+    if (!tpl) return false;
+    panelBody.replaceChildren(tpl.content.cloneNode(true));
+    panel.dataset.stop = id;
+    panel.scrollTop = 0;
+    return true;
+  }
+  function openStop(id, btn) {
+    if (!panel || !fill(id)) return;
+    opener = btn;
+    if (!panel.open) {
+      panel.showModal();
+      document.documentElement.classList.add("is-locked");
+      grow(btn && btn.closest(".sign"));
+    }
+    const sky = panelBody.querySelector(".sky");
+    if (sky && !reduce.matches) sky.querySelectorAll("path").forEach((p) => p.animate([{ strokeDasharray: "1 1", strokeDashoffset: 1 }, { strokeDasharray: "1 1", strokeDashoffset: 0 }], { duration: 900, delay: 150 + Number(p.style.getPropertyValue("--i") || 0) * 45, easing: "cubic-bezier(.45,.1,.3,1)", fill: "backwards" }));
+    const first = panelBody.querySelector(".panel__place");
+    if (first) { first.tabIndex = -1; first.focus({ preventScroll: true }); }
+  }
+  function closeStop() {
+    if (!panel || !panel.open) return;
+    const back = opener && document.querySelector(`.sign__open[data-stop="${panel.dataset.stop}"]`);
+    const anim = grow(back && back.closest(".sign"), true);
+    const done = () => { panel.close(); };
+    if (anim) anim.onfinish = done; else done();
+  }
+  if (panel) {
+    document.querySelectorAll(".sign__open").forEach((btn) => btn.addEventListener("click", () => openStop(btn.dataset.stop, btn)));
+    panel.addEventListener("click", (e) => {
+      if (e.target === panel) return closeStop(); // backdrop
+      const step = e.target.closest(".panel__step");
+      if (step) { opener = document.querySelector(`.sign__open[data-stop="${step.dataset.stop}"]`); return openStop(step.dataset.stop, opener); }
+      if (e.target.closest("[data-close]")) closeStop();
     });
-  });
+    panel.addEventListener("cancel", (e) => { e.preventDefault(); closeStop(); });
+    panel.addEventListener("close", () => {
+      document.documentElement.classList.remove("is-locked");
+      const back = document.querySelector(`.sign__open[data-stop="${panel.dataset.stop}"]`);
+      if (back) back.focus({ preventScroll: true });
+    });
+    panel.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      const step = panel.querySelector(`.panel__step--${e.key === "ArrowLeft" ? "prev" : "next"}`);
+      if (step) step.click();
+    });
+  }
 
   // ---------- Map view / Ledger view ----------
   const viewBtns = document.querySelectorAll("[data-view]");
@@ -68,6 +122,7 @@
   const svg = survey && survey.querySelector(".road__svg");
   if (!svg) return;
   let drawn = 0; // fraction of road drawn; only ever grows
+  if (!reduce.matches) document.documentElement.classList.add("m-road");
   let mask = null, length = 0;
 
   const el = (name, attrs = {}, parent) => {
@@ -112,19 +167,33 @@
     });
     if (!pins.length) return;
 
-    // Build a meandering path through the pins. Bigger swings where the data says
-    // company type or industry changed (data-shift), small ones elsewhere.
-    const start = { x: pins[0].x, y: 0 };
-    let d = `M ${start.x} ${start.y} C ${start.x} ${pins[0].y * 0.5}, ${pins[0].x} ${pins[0].y * 0.5}, ${pins[0].x} ${pins[0].y}`;
+    // A winding road through the pins: extra bends between stops, more of them
+    // where the data says company type or industry changed (data-shift).
+    // It stays in the open band between the signs.
+    const lo = desktop ? W * 0.37 : Math.max(5, pins[0].x - 15);
+    const hi = desktop ? W * 0.63 : pins[0].x + 15;
+    const mid = (lo + hi) / 2, amp = (hi - lo) / 2;
+    const pts = [{ x: pins[0].x, y: 0 }];
+    // one lazy bend before the first stop
+    if (pins[0].y > 80) pts.push({ x: desktop ? mid + amp * 0.7 : hi, y: pins[0].y * 0.5 });
+    pts.push(pins[0]);
     for (let i = 1; i < pins.length; i++) {
       const a = pins[i - 1], b = pins[i];
-      const dy = b.y - a.y;
-      const dir = b.x >= a.x ? 1 : -1;
-      const swing = desktop ? 40 + b.shift * 70 : 6 + b.shift * 9;
-      const k = 0.55 + b.shift * 0.08;
-      const c1x = desktop ? a.x - dir * swing : a.x + (i % 2 ? swing : -swing);
-      const c2x = desktop ? b.x + dir * swing : b.x - (i % 2 ? swing : -swing);
-      d += ` C ${c1x} ${a.y + dy * k}, ${c2x} ${b.y - dy * k}, ${b.x} ${b.y}`;
+      const dir = desktop ? (b.x >= a.x ? 1 : -1) : (i % 2 ? 1 : -1);
+      const n = Math.max(1, Math.min(4, Math.round((b.y - a.y) / (desktop ? 150 : 170)) + b.shift));
+      for (let k = 1; k <= n; k++) {
+        const side = (k % 2 ? -1 : 1) * dir * (n % 2 ? -1 : 1);
+        const f = 0.8 + 0.2 * Math.sin(i * 2.1 + k); // a little irregular, like a hand
+        pts.push({ x: mid + side * amp * f, y: a.y + ((b.y - a.y) * k) / (n + 1) });
+      }
+      pts.push(b);
+    }
+    // Catmull-Rom through every point, as cubic Beziers
+    let d = `M ${pts[0].x} ${pts[0].y}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      const t = 6;
+      d += ` C ${(p1.x + (p2.x - p0.x) / t).toFixed(1)} ${(p1.y + (p2.y - p0.y) / t).toFixed(1)}, ${(p2.x - (p3.x - p1.x) / t).toFixed(1)} ${(p2.y - (p3.y - p1.y) / t).toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
     }
 
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
@@ -167,20 +236,60 @@
       }
     });
 
+    // where along the road each stop sits, so it can light up as the road reaches it
+    const stopEls = [...survey.querySelectorAll(".stop")];
+    let s0 = 0;
+    pinAt = pins.map((p) => {
+      let best = s0, bd = Infinity;
+      for (let s = s0; s <= length; s += 3) {
+        const q = center.getPointAtLength(s), dd = (q.x - p.x) ** 2 + (q.y - p.y) ** 2;
+        if (dd < bd) { bd = dd; best = s; }
+        if (dd > bd + 4e4) break;
+      }
+      s0 = best;
+      return best / length;
+    });
+    pinAt.forEach((f, i) => (pinAt[i] = { f, el: stopEls[i] }));
+
+    // a small traveller rides the tip of the road
+    traveler = reduce.matches ? null : el("g", { class: "r-trav" }, svg);
+    if (traveler) {
+      el("circle", { class: "r-traveler", r: desktop ? 6 : 5 }, traveler);
+      el("circle", { class: "r-traveler-dot", r: 2 }, traveler);
+    }
+    roadPath = center;
     mask.style.strokeDasharray = `${length} ${length}`;
+    shown = Math.min(shown, drawn);
+    paint();
     update();
   }
 
+  let pinAt = [], traveler = null, roadPath = null, shown = 0, loop = 0;
+  // shown eases toward drawn, so the pen keeps moving a moment after you stop scrolling
+  function paint() {
+    if (!mask) return;
+    mask.style.strokeDashoffset = String(length * (1 - shown));
+    pinAt.forEach(({ f, el }) => el && el.classList.toggle("is-reached", shown >= f - 0.004 || el.classList.contains("is-reached")));
+    if (traveler && roadPath) {
+      const p = roadPath.getPointAtLength(Math.max(0, length * shown));
+      traveler.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
+      traveler.style.opacity = shown > 0.002 && shown < 0.999 ? "1" : "0";
+    }
+  }
+  function tick() {
+    const gap = drawn - shown;
+    shown = Math.abs(gap) < 0.0005 ? drawn : shown + gap * 0.09;
+    paint();
+    loop = shown === drawn ? 0 : requestAnimationFrame(tick);
+  }
   function update() {
     if (!mask) return;
-    if (reduce.matches) drawn = 1;
-    else {
-      const r = survey.getBoundingClientRect();
-      const vh = window.innerHeight;
-      const p = (vh * 0.8 - r.top) / Math.max(1, r.height);
-      drawn = Math.max(drawn, Math.min(1, Math.max(0, p)));
-    }
-    mask.style.strokeDashoffset = String(length * (1 - drawn));
+    if (reduce.matches) { drawn = shown = 1; return paint(); }
+    const r = survey.getBoundingClientRect();
+    const vh = window.innerHeight;
+    const p = (vh * 0.75 - r.top) / Math.max(1, r.height);
+    drawn = Math.max(drawn, Math.min(1, Math.max(0, p)));
+    if (!loop) loop = requestAnimationFrame(tick);
   }
 
   const schedule = (fn) => { let id = 0; return () => { cancelAnimationFrame(id); id = requestAnimationFrame(fn); }; };

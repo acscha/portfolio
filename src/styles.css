@@ -143,7 +143,7 @@ mark.ph {
 img.hero__art { object-fit: cover; border-radius: 6px; }
 .hero__sky { aspect-ratio: auto; display: flex; align-items: flex-end; }
 .hero__sky .sky { max-width: none; width: 100%; margin: 0; }
-.hero__sky .sky path, .hero__sky .sky circle { stroke-width: 1.4; }
+.hero__sky .sky path, .hero__sky .sky circle { stroke-width: 0.55; }
 
 @media (min-width: 860px) {
   .wrap.split { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; }
@@ -230,7 +230,8 @@ img.trail__art { object-fit: contain; border: 0; }
 /* a stop: skyline, the name in a script hand, then the facts */
 .sign { position: relative; margin-left: var(--sign-x); }
 .sky { display: block; width: 100%; max-width: 300px; height: auto; margin: 0 0 -6px -4px; overflow: visible; }
-.sky path, .sky circle { fill: none; stroke: var(--ink); stroke-width: 1.15; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.sky path, .sky circle { fill: none; stroke: var(--ink); stroke-width: 0.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (min-width: 860px) { .sky path, .sky circle { stroke-width: 0.7; } }
 img.sky { max-height: 125px; object-fit: contain; object-position: left bottom; }
 .stop--life .sky { opacity: 0.5; }
 .sign__place { font-size: 2.7rem; line-height: 1.15; margin: 0; }
@@ -248,20 +249,22 @@ img.sky { max-height: 125px; object-fit: contain; object-position: left bottom; 
 .role__shift { font-size: 0.64rem; color: var(--ink-soft); margin: 12px 0 0; padding-top: 8px; border-top: 1px dashed var(--hair); }
 .tags { display: flex; flex-wrap: wrap; gap: 5px; list-style: none; padding: 0; margin: 8px 0 0; }
 .tags li { font: 0.66rem/1.6 var(--mono); padding: 0 0.65em; border-radius: 999px; border: 1px solid var(--hair); color: var(--ink-soft); }
-.sign__more {
-  display: inline-flex; align-items: center; gap: 6px;
-  font: 500 0.72rem/1 var(--mono); color: var(--terracotta);
-  background: none; border: 0; padding: 4px 0 0; min-height: 44px; cursor: pointer;
+/* the whole sign opens the stop: the button in the heading stretches over it */
+.sign__open { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+.sign__open::after { content: ""; position: absolute; inset: -10px -12px; border-radius: 10px; z-index: 1; }
+.sign__open:focus-visible { outline: none; }
+.sign__open:focus-visible::after { outline: 1.5px solid var(--ink); outline-offset: 2px; }
+.sign { transition: transform 0.35s cubic-bezier(.2,.7,.2,1); }
+.sign .sky { transition: transform 0.5s cubic-bezier(.2,.7,.2,1); transform-origin: 50% 90%; }
+.sign__cue { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0; font-size: 0.72rem; font-weight: 500; color: var(--terracotta); }
+.sign__cue span { display: inline-block; font-size: 0.9rem; transition: transform 0.3s ease; }
+@media (hover: hover) {
+  .sign:hover .sky { transform: translateY(-3px) scale(1.02); }
+  .sign:hover .sign__cue span { transform: rotate(90deg); }
+  .sign:hover .sign__place { color: var(--terracotta); }
 }
-.sign__more span { display: inline-block; transition: transform 0.2s ease; }
-.stop.is-open .sign__more span { transform: rotate(45deg); }
-.sign__details { display: none; }
-.sign__details ul { margin: 4px 0 2px; padding-left: 1.1em; }
-.sign__details li { font-size: 0.9rem; line-height: 1.45; margin: 0.35em 0; }
-.sign__details li::marker { color: var(--ink-soft); }
-.sign__details .mono { font-size: 0.66rem; color: var(--ink-soft); }
-.stop.is-open .sign__details { display: block; }
-.sign__link { display: flex; width: fit-content; align-items: center; min-height: 44px; color: var(--lavender-deep); text-decoration-color: currentColor; }
+.sign__place { transition: color 0.2s ease; }
+.sign__link { position: relative; z-index: 2; display: flex; width: fit-content; align-items: center; min-height: 44px; color: var(--lavender-deep); text-decoration-color: currentColor; }
 
 @media (min-width: 860px) {
   .stops { --sign-w: 34%; }
@@ -280,17 +283,61 @@ img.sky { max-height: 125px; object-fit: contain; object-position: left bottom; 
   }
   .stop--right .stop__body::after { left: calc(var(--pin-x) + 6px); width: calc(100% - var(--sign-w) - var(--pin-x) - 10px); }
   .sky { max-width: none; margin-left: 0; }
-  /* notes open as a slip under the stop on hover/focus, so the road never jumps */
-  .sign__details {
-    position: absolute; left: -12px; right: -12px; top: calc(100% - 2px); z-index: 6;
-    background: var(--paper); padding: 8px 14px 10px; border-radius: 6px;
-    border: 1px solid var(--hair); box-shadow: 0 12px 26px -18px rgba(36, 33, 29, 0.45);
-  }
-  .sign:hover, .sign:focus-within { z-index: 6; }
 }
-@media (min-width: 860px) and (hover: hover) {
-  .sign:hover .sign__details { display: block; }
+
+/* ---------- an opened stop ---------- */
+.panel {
+  width: min(640px, calc(100% - 24px)); max-height: min(86vh, 900px); padding: 0; margin: auto;
+  background: var(--paper); color: var(--ink); border: var(--line) solid var(--ink); border-radius: 14px;
+  box-shadow: 0 30px 60px -30px rgba(36, 33, 29, 0.5); overflow: auto; overscroll-behavior: contain;
 }
+.panel::backdrop { background: rgba(36, 33, 29, 0.28); }
+.panel__body { padding: 26px 22px 18px; }
+.panel__close {
+  position: sticky; top: 8px; float: right; margin: 8px 8px 0 0; z-index: 3;
+  width: 44px; height: 44px; border-radius: 50%; border: var(--line) solid var(--ink); background: var(--paper);
+  font: 300 1.5rem/1 var(--sans); color: var(--ink); cursor: pointer;
+}
+.panel__close:hover { background: var(--ink); color: var(--paper); }
+.panel__head { border-bottom: 1px dashed var(--hair); padding-bottom: 16px; margin-bottom: 4px; }
+.panel .sky { max-width: 440px; margin: 0 0 -4px; }
+.panel .sky path, .panel .sky circle { stroke-width: 0.6; }
+.panel__place { font-size: 3.4rem; line-height: 1.1; }
+.panel__meta, .panel__years, .panel__leg { margin: 0; font-size: 0.72rem; color: var(--ink-soft); letter-spacing: 0.02em; }
+.panel__years { color: var(--olive); }
+.panel__role { padding: 18px 0 6px; }
+.panel__role + .panel__role { border-top: 1px dashed var(--hair); }
+.panel__dates { margin: 0 0 4px; font-size: 0.7rem; color: var(--olive); }
+.panel__title { font-size: 1.35rem; line-height: 1.25; }
+.panel__co { margin: 2px 0 0; color: var(--ink-soft); }
+.panel__list { margin: 12px 0 0; padding-left: 1.1em; }
+.panel__list li { margin: 0.5em 0; line-height: 1.5; font-size: 0.97rem; }
+.panel__list li::marker { color: var(--terracotta); }
+.panel__note { color: var(--ink-soft); margin: 0; }
+.panel__nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 18px; padding-top: 10px; border-top: 1px solid var(--hair); }
+.panel__step { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; background: none; border: 0; padding: 0 4px; cursor: pointer; color: var(--ink); font: 0.8rem var(--mono); }
+.panel__step .hand { font-size: 1.7rem; font-family: var(--hand); }
+.panel__step:hover { color: var(--terracotta); }
+@media (max-width: 639px) {
+  .panel { width: 100%; max-width: none; max-height: 92vh; margin: auto 0 0; border-radius: 16px 16px 0 0; border-bottom: 0; }
+}
+html.is-locked { overflow: hidden; }
+
+/* ---------- road motion (JS adds .m-road only when motion is allowed) ---------- */
+html.m-road .stop .sky path { stroke-dasharray: 1 1; stroke-dashoffset: 1; transition: stroke-dashoffset 0.9s cubic-bezier(.45,.1,.3,1) calc(var(--i, 0) * 70ms); }
+html.m-road .stop.is-reached .sky path { stroke-dashoffset: 0; }
+html.m-road .stop .sky circle { opacity: 0; transition: opacity 0.4s ease 0.3s; }
+html.m-road .stop.is-reached .sky circle { opacity: 1; }
+html.m-road .stop__pin { transform: translate(-50%, -50%) scale(0); transition: transform 0.45s cubic-bezier(.3,1.6,.5,1); }
+html.m-road .stop.is-reached .stop__pin { transform: translate(-50%, -50%) scale(1); }
+html.m-road .stop--destination.is-reached .stop__pin { animation: beacon 2.6s ease-out 0.6s infinite; }
+@keyframes beacon { 0% { box-shadow: 0 0 0 0 rgba(141, 121, 196, 0.45); } 70%, 100% { box-shadow: 0 0 0 14px rgba(141, 121, 196, 0); } }
+.road__svg .r-traveler { fill: var(--paper); stroke: var(--ink); stroke-width: 1.3; }
+.road__svg .r-traveler-dot { fill: var(--terracotta); stroke: none; }
+@media (prefers-reduced-motion: no-preference) {
+  html.m-enter .hero__sky .sky path { stroke-dasharray: 1 1; animation: ink 1.4s cubic-bezier(.45,.1,.3,1) both; animation-delay: calc(0.3s + var(--i, 0) * 60ms); }
+}
+@keyframes ink { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
 /* ledger */
 .ledger__scroll { overflow-x: auto; border-top: var(--line) solid var(--ink); border-bottom: var(--line) solid var(--ink); }

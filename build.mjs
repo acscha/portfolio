@@ -143,9 +143,43 @@ function skyline(s, prefix) {
   const paths = SKYLINES[s.id];
   if (!paths) return "";
   const d = [...paths, GROUND, ...(s.destination ? [HEART] : [])];
+  // pathLength="1" lets CSS draw each line on in turn (--i staggers them)
   return `<svg class="sky" viewBox="0 0 240 100" aria-hidden="true" focusable="false"><g>${d
-    .map((x) => `<path d="${x}"/>`)
+    .map((x, i) => `<path d="${x}" pathLength="1" style="--i:${i}"/>`)
     .join("")}${GROUND_DOTS.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8"/>`).join("")}</g></svg>`;
+}
+
+// The full stop, shown in the expanded panel when a city is opened. One <template> per stop.
+const yrs = (n) => (n == null ? "" : `${n < 1 ? Math.max(1, Math.round(n * 12)) + " mo" : n.toFixed(1) + " yrs"}`);
+function stopPanel(s, i, where, years, prefix) {
+  const leg = legs[i - 1];
+  const prev = stops[i - 1], next = stops[i + 1];
+  const roles = (s.roles || [])
+    .map((r) => {
+      const list = r.details && r.details.length ? r.details : r.highlights || [];
+      return `<section class="panel__role">
+        <p class="panel__dates mono">${ph(span(r.from, r.to))}${duration(r.from, r.to) != null ? ` · ${yrs(duration(r.from, r.to))}` : ""}</p>
+        <h3 class="panel__title">${ph(r.title)}</h3>
+        <p class="panel__co">${ph(r.company)}</p>
+        <ul class="tags" aria-label="Company type and industry"><li>${ph(r.type || "[ADD TYPE]")}</li><li>${ph(r.industry || "[ADD INDUSTRY]")}</li></ul>
+        ${list.length ? `<ul class="panel__list">${list.map((b) => `<li>${ph(b)}</li>`).join("")}</ul>` : ""}
+      </section>`;
+    })
+    .join("");
+  const navBtn = (t, dir) =>
+    t ? `<button class="panel__step panel__step--${dir}" type="button" data-stop="${t.id}"><span aria-hidden="true">${dir === "prev" ? "←" : "→"}</span> <span class="hand">${esc(t.city)}</span></button>` : "<span></span>";
+  return `<template id="tpl-${s.id}">
+    <header class="panel__head">
+      ${skyline(s, prefix)}
+      <h2 class="panel__place hand" id="stop-panel-title">${esc(s.city)}</h2>
+      <p class="panel__meta mono">${[esc(where), coords(s)].filter(Boolean).join(" · ")}</p>
+      <p class="panel__years mono">${years}${duration(s.from, s.to) != null ? ` · ${yrs(duration(s.from, s.to))}` : ""}</p>
+      ${leg ? `<p class="panel__leg mono">${fmtInt(leg.km)} km from ${esc(leg.from.city)}</p>` : `<p class="panel__leg mono">where the road starts</p>`}
+    </header>
+    ${roles || `<section class="panel__role"><p class="panel__note">${ph(s.note || "[ADD]")}</p></section>`}
+    ${s.destination ? `<p><a class="sign__link" href="#writing" data-close>Read ${esc(site.substack.name)} <span aria-hidden="true">↓</span></a></p>` : ""}
+    <nav class="panel__nav" aria-label="Other stops">${navBtn(prev, "prev")}${navBtn(next, "next")}</nav>
+  </template>`;
 }
 
 // ---------- road section ----------
@@ -179,31 +213,27 @@ function renderRoad(prefix) {
           </div>`;
         })
         .join("");
-      const bullets = (s.roles || []).flatMap((r) => (r.bullets || []).map((b) => ({ b, co: s.roles.length > 1 ? r.company : "" })));
-      const detailsId = `stop-${s.id}-notes`;
-      const details = bullets.length
-        ? `<button class="sign__more" type="button" aria-expanded="false" aria-controls="${detailsId}"><span aria-hidden="true">+</span> ${plural(bullets.length, "note")}</button>
-           <div class="sign__details" id="${detailsId}"><ul>${bullets
-             .map((x) => `<li>${x.co ? `<span class="mono">${esc(x.co)}</span> ` : ""}${ph(x.b)}</li>`)
-             .join("")}</ul></div>`
-        : "";
       const where = [s.region, s.country].filter(Boolean).join(", ");
+      const years = s.to === "present" && isPh(s.from) ? '<mark class="ph">[ADD]</mark> to present' : ph(span(s.from, s.to));
+      const nRoles = (s.roles || []).length;
+      const cue = nRoles ? `${plural((s.roles || []).reduce((t, r) => t + (r.details || r.highlights || []).length, 0), "detail")}` : "";
       return `<li class="stop stop--${s.kind}${s.destination ? " stop--destination" : ""} stop--${side}" id="stop-${s.id}" data-shift="${changes.length}">
         ${legHtml}
         <div class="stop__body">
           <span class="stop__pin" aria-hidden="true"></span>
           <article class="sign" aria-labelledby="stop-${s.id}-name">
             ${skyline(s, prefix)}
-            <h3 class="sign__place hand" id="stop-${s.id}-name">${esc(s.city)}</h3>
+            <h3 class="sign__place hand" id="stop-${s.id}-name"><button class="sign__open" type="button" data-stop="${s.id}" aria-haspopup="dialog" aria-controls="stop-panel">${esc(s.city)}</button></h3>
             ${s.destination ? '<p class="sign__flag mono">where the road is now</p>' : ""}
             <p class="sign__coords mono">${coords(s)}</p>
             <p class="sign__where">${esc(where)}</p>
-            <p class="sign__years mono">${s.to === "present" && isPh(s.from) ? '<mark class="ph">[ADD]</mark> to present' : ph(span(s.from, s.to))}</p>
+            <p class="sign__years mono">${years}</p>
             ${roles || `<p class="sign__note">${ph(s.note || "[ADD]")}</p>`}
-            ${details}
+            <p class="sign__cue mono" aria-hidden="true"><span>+</span> open stop${cue ? `, ${cue}` : ""}</p>
             ${s.destination ? `<a class="sign__link" href="#writing">Read ${esc(site.substack.name)} <span aria-hidden="true">↓</span></a>` : ""}
           </article>
         </div>
+        ${stopPanel(s, i, where, years, prefix)}
       </li>`;
     })
     .join("\n");
@@ -255,6 +285,10 @@ function renderRoad(prefix) {
           ${items}
         </ol>
       </div>
+      <dialog class="panel" id="stop-panel" aria-labelledby="stop-panel-title">
+        <button class="panel__close" type="button" data-close aria-label="Close">×</button>
+        <div class="panel__body"></div>
+      </dialog>
     </div>
     <div class="road__ledger wrap" data-panel="ledger" hidden>
       <div class="ledger__scroll" tabindex="0" role="region" aria-label="Ledger, scrollable">
