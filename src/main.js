@@ -143,12 +143,12 @@
     // the page follows the plane only if the visitor has not scrolled yet, and stops following
     // the moment they scroll, tap or press a key; the plane itself always flies at the same pace
     let follow = from < 40 && to > from + 40;
-    const D = Math.min(8, Math.max(4.5, linkLen / 430)); // seconds: about 430px of trail a second
+    const D = Math.min(10, Math.max(7, linkLen / 320)); // seconds: about 320px of trail a second
     let t0 = 0, y = from;
     const quit = () => { follow = false; };
     const evs = ["wheel", "touchstart", "keydown", "mousedown"];
     evs.forEach((e) => window.addEventListener(e, quit, { passive: true, once: true }));
-    const REEL = 0.9; // seconds: the hero line reels in toward its far end before the plane takes off
+    const REEL = 1.6; // seconds: the hero line reels in toward its far end before the plane takes off
     const tick = (now) => {
       t0 ||= now;
       const r = (now - t0) / 1000;
@@ -176,7 +176,7 @@
   }
   if (TH) {
     const replay = TH.querySelector(".thread__replay");
-    const TILT = 0.38, T1 = 1.4, SPREAD = 0.9, FLY = 0.6, GLYPHS = "0101010101{}[]<>#%/=:+"; // match src/thread.mjs
+    const TILT = 0.38, T1 = 2.4, SPREAD = 1.8, FLY = 1.1, GLYPHS = "0101010101{}[]<>#%/=:+"; // match src/thread.mjs
     let v = null, run = 0, t0 = 0, bits = [], dots = [], L = 0, sc = 1, launched = false;
     // same maths as place() in src/thread.mjs
     const place = (p, B, a) => {
@@ -546,11 +546,16 @@
       traveler.style.opacity = shown > 0.002 && shown < 0.999 ? "1" : "0";
     }
   }
-  function tick() {
-    const gap = drawn - shown;
-    shown = Math.abs(gap) < 0.0005 ? drawn : shown + gap * 0.16;
+  // the road draws itself at a steady, unhurried pace (about 450px of road a second),
+  // easing in as it reaches where it is going; a fast scroller sees it catch up a moment later
+  let lastT = 0;
+  function tick(now) {
+    const dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0.016;
+    lastT = now;
+    const gap = drawn - shown, max = (450 * dt) / Math.max(1, length);
+    shown = Math.abs(gap) < 0.0005 ? drawn : shown + Math.sign(gap) * Math.min(Math.abs(gap) * 0.12, max);
     paint();
-    loop = shown === drawn ? 0 : requestAnimationFrame(tick);
+    if (shown === drawn) { loop = 0; lastT = 0; } else loop = requestAnimationFrame(tick);
   }
   function update() {
     if (!mask) return;
