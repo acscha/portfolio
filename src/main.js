@@ -382,18 +382,24 @@
       layer.replaceChildren();
       const lg = el("g", { transform: `translate(${box.left - m.left} ${box.top - m.top})` }, layer);
       const lm = el("mask", { id: "link-reveal", maskUnits: "userSpaceOnUse", x: -2000, y: -4000, width: 8000, height: 12000 }, el("defs", {}, lg));
-      const mp = el("path", { d: dLink, stroke: "#fff", "stroke-width": 24, fill: "none" }, lm);
+      // the contrail: only a stretch just behind the plane shows, in steps that fade out further back
+      const STEPS = 12, TRAIL = desktop ? 340 : 230, chunk = TRAIL / STEPS;
+      const parts = Array.from({ length: STEPS }, (_, i) => el("path", { d: dLink, stroke: "#fff", "stroke-opacity": (1 - i / STEPS).toFixed(3), "stroke-width": 24, fill: "none" }, lm));
       const shown = el("g", { mask: "url(#link-reveal)" }, lg);
       el("path", { d: dLink, class: "r-halo" }, shown);
       const link = el("path", { d: dLink, class: "r-line" }, shown);
       const ml = (linkLen = link.getTotalLength());
-      mp.style.strokeDasharray = `${ml} ${ml}`;
       // a little plane flies at the tip while the line is drawn
       const plane = el("path", { class: "r-plane", d: "M11 0 L4 -1.5 L-1 -9 L-3.6 -9 L-0.6 -1.7 L-6.2 -1.5 L-8.6 -4.6 L-10.2 -4.6 L-8.8 0 L-10.2 4.6 L-8.6 4.6 L-6.2 1.5 L-0.6 1.7 L-3.6 9 L-1 9 L4 1.5 Z" }, lg);
       const top = box.top + scrollY;
       setLink = (f) => {
-        mp.style.strokeDashoffset = String(ml * (1 - f));
-        const s0 = ml * f, p = link.getPointAtLength(s0), q = link.getPointAtLength(Math.min(ml, s0 + 2));
+        const s0 = ml * f;
+        parts.forEach((mp, i) => {
+          // step i covers the stretch from (i+1) to i chunks behind the plane
+          const a = Math.max(0, s0 - (i + 1) * chunk), len = Math.max(0, s0 - i * chunk - a);
+          mp.style.strokeDasharray = `0 ${a.toFixed(1)} ${len > 0 ? (len + 0.6).toFixed(1) : 0} ${ml * 2}`;
+        });
+        const p = link.getPointAtLength(s0), q = link.getPointAtLength(Math.min(ml, s0 + 2));
         plane.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${((Math.atan2(q.y - p.y, q.x - p.x) * 180) / Math.PI).toFixed(1)}) scale(${desktop ? 1.7 : 1.4})`);
         plane.style.opacity = f > 0.001 && f < 0.995 ? "1" : "0";
         return top + p.y; // the plane's position on the page
