@@ -538,21 +538,24 @@ function renderHome(feed) {
   const body = `
 <svg class="road-link" aria-hidden="true" focusable="false"></svg>
 <section class="hero" id="top" aria-labelledby="hero-title" data-enter>
-  <div class="wrap hero__inner split">
+  <div class="wrap hero__inner">
     <div class="hero__text">
       <p class="hero__coords mono">${coords(dest)} · ${esc(site.location)}</p>
-      <h1 id="hero-title">${esc(site.name)}</h1>
+      <h1 id="hero-title" class="hero__name">${esc(site.name)}</h1>
       <p class="hero__role">${esc(site.role)}</p>
-      <p class="hero__pos">${esc(site.positioning)}</p>
+      <p class="hero__tagline">${esc(site.tagline)}</p>
       <p class="hero__ctas">
         <a class="btn btn--ghost" href="#projects">View projects</a>
         ${cvButton(prefix)}
       </p>
-      <p class="hero__langs mono">${site.languages.join(" · ")}</p>
     </div>
     <div class="hero__art thread" data-thread>
       ${thread.html}
       <p class="thread__foot"><button class="thread__replay mono" type="button" hidden>replay</button>${thread.placeholder ? ' <mark class="ph">[PLACEHOLDER TANGLE: add assets/art/tangle.png]</mark>' : ""}</p>
+    </div>
+    <div class="hero__aside">
+      <p class="hero__pos">${esc(site.positioning)}</p>
+      <p class="hero__langs mono">${site.languages.join(" · ")}</p>
     </div>
   </div>
 </section>

@@ -134,26 +134,31 @@ mark.ph {
 .art-slot span { font: 0.72rem/1.3 var(--mono); letter-spacing: 0.04em; }
 .art-slot code { font: 0.64rem/1.2 var(--mono); opacity: 0.7; }
 
-/* ---------- hero ---------- */
-.hero { padding-block: 44px 24px; }
-.hero__inner { display: grid; gap: 32px; align-items: start; }
-.hero__coords { font-size: 0.74rem; color: var(--ink-soft); letter-spacing: 0.03em; margin-bottom: 18px; }
-.hero h1 { font-size: clamp(2.8rem, 6.6vw, 4.6rem); line-height: 1; margin-bottom: 16px; }
-.hero__role { font-weight: 500; color: var(--olive); margin-bottom: 16px; }
-.hero__pos { font-size: clamp(1.12rem, 2.3vw, 1.3rem); line-height: 1.55; max-width: 34ch; margin-bottom: 26px; }
-.hero__ctas { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 20px; }
+/* ---------- hero: name, tagline, buttons, and the thread, all on the first screen ---------- */
+.hero { padding-block: 18px 8px; }
+.hero__inner { display: grid; gap: 18px; align-items: start; }
+.hero__coords { font-size: 0.72rem; color: var(--ink-soft); letter-spacing: 0.03em; margin-bottom: 14px; }
+.hero__name { font-size: 1.55rem; line-height: 1.1; margin-bottom: 4px; letter-spacing: -0.01em; }
+.hero__role { font-weight: 500; font-size: 0.95rem; color: var(--olive); margin-bottom: 12px; }
+.hero__tagline { font: 400 clamp(1.95rem, 5.4vw, 3.6rem)/1.06 var(--serif); letter-spacing: -0.02em; max-width: 17ch; margin-bottom: 18px; text-wrap: balance; }
+.hero__pos { font-size: 1.08rem; line-height: 1.55; max-width: 40ch; margin-bottom: 14px; }
+.hero__ctas { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .hero__langs { font-size: 0.74rem; color: var(--ink-soft); letter-spacing: 0.05em; }
-.hero__art { aspect-ratio: 4 / 3; width: 100%; }
-img.hero__art { object-fit: cover; border-radius: 6px; }
-.hero__sky { aspect-ratio: auto; display: flex; align-items: flex-end; }
-.hero__sky .sky { max-width: none; width: 100%; margin: 0; }
-.hero__sky .sky path, .hero__sky .sky circle { stroke-width: 0.55; }
-
+.hero__art { width: 100%; }
+@media (max-width: 639px) { .hero__coords { display: none; } }
+@media (min-width: 640px) {
+  .hero { padding-block: 32px 12px; }
+  .hero__name { font-size: 1.9rem; }
+}
 @media (min-width: 860px) {
   .wrap.split { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; }
   .split > :first-child { grid-column: 1 / 7; }
   .split > :last-child { grid-column: 7 / 13; }
-  .hero { min-height: calc(100svh - 61px); display: grid; align-content: center; padding-block: 48px; }
+  .hero { min-height: calc(100svh - 61px); display: grid; align-content: center; padding-block: 28px 16px; }
+  .hero__inner { grid-template-columns: 7fr 5fr; grid-template-areas: "text aside" "art art"; column-gap: 48px; row-gap: 8px; }
+  .hero__text { grid-area: text; }
+  .hero__aside { grid-area: aside; align-self: end; padding-bottom: 6px; }
+  .hero__art { grid-area: art; }
 }
 
 /* ---------- the hero thread ---------- */
@@ -168,9 +173,11 @@ img.hero__art { object-fit: cover; border-radius: 6px; }
 }
 .thread { aspect-ratio: auto; position: relative; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .thread__svg { display: block; width: 100%; height: auto; overflow: visible; margin-inline: auto; }
-.thread__svg--d { max-width: 440px; }
-.thread__svg--m { display: none; }
-@media (max-width: 639px) { .thread__svg--d { display: none; } .thread__svg--m { display: block; } }
+/* three drawings of the same thread: wide (one row), medium and phone (two rows) */
+.thread__svg--w, .thread__svg--d, .thread__svg--m { display: none; }
+@media (min-width: 1100px) { .thread__svg--w { display: block; } }
+@media (min-width: 640px) and (max-width: 1099px) { .thread__svg--d { display: block; max-width: 700px; } }
+@media (max-width: 639px) { .thread__svg--m { display: block; max-width: 440px; } }
 .thread path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .thread__road, .thread__tangle { stroke: var(--burgundy); stroke-width: 1.8; }
 .thread__road { stroke-dasharray: 6 8; }
@@ -186,7 +193,7 @@ html.m-thread .thread:not(.is-done) :is(.thread__tangle, .thread__tangle-halo) {
 html.m-thread .thread:not(.is-done) :is(.thread__road, .thread__halo, .sign-s__dot, .sign-s__post, .sign-s__plate, .sign-s__yrs) { opacity: 0; }
 html.m-thread .thread:not(.is-done) .sign-s__label { transform: translate(var(--fx), var(--fy)) rotate(var(--fr)); }
 html.m-thread .thread:not(.is-done) .sign-s__city { opacity: var(--fo); }
-.thread__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 44px; margin: 4px 0 0; justify-content: flex-end; }
+.thread__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 44px; margin: -6px 0 0; justify-content: flex-end; }
 .thread__replay { font: 0.72rem/1 var(--mono); color: var(--burgundy); background: none; border: 0; padding: 0 4px; min-height: 44px; cursor: pointer; text-decoration: underline; text-underline-offset: 0.25em; text-decoration-thickness: 1px; }
 .thread__replay:hover { color: var(--plum); }
 .thread__foot mark { font-size: 0.66rem; }
@@ -494,18 +501,18 @@ img.card__corner { object-fit: contain; border: 0; }
 
 /* ---------- hero entrance, once ---------- */
 @media (prefers-reduced-motion: no-preference) {
-  html.m-enter [data-enter] .hero__text > *, html.m-enter [data-enter] .hero__art { animation: enter 0.7s cubic-bezier(.2,.7,.2,1) both; }
+  html.m-enter [data-enter] .hero__text > *, html.m-enter [data-enter] .hero__aside { animation: enter 0.7s cubic-bezier(.2,.7,.2,1) both; }
   html.m-enter [data-enter] .hero__text > :nth-child(2) { animation-delay: 0.06s; }
   html.m-enter [data-enter] .hero__text > :nth-child(3) { animation-delay: 0.12s; }
   html.m-enter [data-enter] .hero__text > :nth-child(n+4) { animation-delay: 0.18s; }
-  html.m-enter [data-enter] .hero__art { animation-delay: 0.22s; }
+  html.m-enter [data-enter] .hero__aside { animation-delay: 0.22s; }
 }
 @keyframes enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
-@media (max-width: 639px) { .thread__foot { justify-content: flex-start; padding-left: 46px; } }
+@media (max-width: 639px) { .thread__foot { justify-content: flex-end; } }
 /* the replay link keeps its space while hidden, so nothing moves when it appears */
 .thread__replay[hidden] { display: inline-block; visibility: hidden; }
 @media (min-width: 860px) { .trail--linked .trail__art, .trail--linked.trail--flip .trail__art { left: auto; right: 0; } }
