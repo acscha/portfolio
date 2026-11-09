@@ -534,6 +534,7 @@ ${canon ? `<meta property="og:url" content="${esc(canon)}">` : ""}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sacramento&display=swap&text=${encodeURIComponent(HAND_TEXT)}">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&display=swap&text=${encodeURIComponent([...new Set(site.fullName)].join(""))}">
 <link rel="stylesheet" href="${prefix}styles.css">
 <script type="application/ld+json">${JSON.stringify({
     "@context": "https://schema.org",
@@ -552,7 +553,7 @@ ${canon ? `<meta property="og:url" content="${esc(canon)}">` : ""}
 <a class="skip" href="#main">Skip to content</a>
 <header class="topbar nav">
   <div class="wrap topbar__inner">
-    <a class="topbar__name" href="${prefix}#top">${esc(site.name)}</a>
+    <a class="topbar__name" href="${prefix}#top">${esc(site.fullName)}</a>
     <nav aria-label="Sections"><ul>${nav.map(([l, id]) => `<li><a href="${prefix}#${id}">${l}</a></li>`).join("")}</ul></nav>
     <a class="btn btn--primary btn--small" href="${prefix}${site.cvFile}" download>Download CV</a>
   </div>
@@ -582,7 +583,7 @@ function renderHome(feed) {
   <div class="wrap hero__inner">
     <div class="hero__text">
       <p class="hero__coords mono">${coords(dest)} · ${esc(site.location)}</p>
-      <h1 id="hero-title" class="hero__name">${esc(site.name)}</h1>
+      <h1 id="hero-title" class="hero__name">${esc(site.fullName)}</h1>
       <p class="hero__role">${esc(site.role)}</p>
       <p class="hero__tagline">${esc(site.tagline)}</p>
       <p class="hero__ctas">

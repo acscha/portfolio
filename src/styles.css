@@ -23,6 +23,7 @@
   --serif: "Fraunces", Georgia, "Times New Roman", serif;
   --sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --name: "Cormorant Garamond", "Cormorant", Garamond, "Times New Roman", serif;
   --hand: "Sacramento", "Snell Roundhand", "Apple Chancery", cursive;
 
   --gutter: 20px;
@@ -111,7 +112,7 @@ mark.ph {
   border-bottom: 1px solid var(--hair);
 }
 .topbar__inner { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; padding-block: 8px; }
-.topbar__name { font: 400 1.15rem/1 var(--serif); color: var(--ink); text-decoration: none; margin-right: auto; display: inline-flex; align-items: center; min-height: 44px; }
+.topbar__name { font: 500 1.3rem/1 var(--name); letter-spacing: 0.01em; color: var(--ink); text-decoration: none; margin-right: auto; display: inline-flex; align-items: center; min-height: 44px; }
 .topbar nav { order: 3; width: 100%; overflow-x: auto; scrollbar-width: none; }
 .topbar nav::-webkit-scrollbar { display: none; }
 .topbar nav ul { display: flex; gap: 20px; list-style: none; padding: 0; }
@@ -138,7 +139,7 @@ mark.ph {
 .hero { padding-block: 18px 8px; }
 .hero__inner { display: grid; gap: 18px; align-items: start; }
 .hero__coords { font-size: 0.72rem; color: var(--ink-soft); letter-spacing: 0.03em; margin-bottom: 14px; }
-.hero__name { font-size: 1.55rem; line-height: 1.1; margin-bottom: 4px; letter-spacing: -0.01em; }
+.hero__name { font: 500 clamp(1.9rem, 5.4vw, 4rem)/1 var(--name); letter-spacing: 0.005em; margin-bottom: 8px; }
 .hero__role { font-weight: 500; font-size: 0.95rem; color: var(--olive); margin-bottom: 12px; }
 .hero__tagline { font: 400 clamp(1.95rem, 5.4vw, 3.6rem)/1.06 var(--serif); letter-spacing: -0.02em; max-width: 17ch; margin-bottom: 18px; text-wrap: balance; }
 .hero__pos { font-size: 1.08rem; line-height: 1.55; max-width: 40ch; margin-bottom: 14px; }
@@ -148,7 +149,6 @@ mark.ph {
 @media (max-width: 639px) { .hero__coords { display: none; } }
 @media (min-width: 640px) {
   .hero { padding-block: 32px 12px; }
-  .hero__name { font-size: 1.9rem; }
 }
 @media (min-width: 860px) {
   .wrap.split { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; }
