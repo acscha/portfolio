@@ -533,3 +533,4 @@ html.m-road .road__svg .r-print { opacity: 0; transition: opacity 0.25s ease; }
 html.m-road .road__svg .r-print.is-on { opacity: 1; }
 html.m-road .road__svg .r-print.is-on ellipse { animation: step 0.35s cubic-bezier(.3,1.5,.5,1) both; }
 @keyframes step { from { transform: scale(0.3); } to { transform: scale(1); } }
+.road-link .r-plane { fill: var(--burgundy); transition: opacity 0.3s ease; }

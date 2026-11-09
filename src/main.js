@@ -132,21 +132,26 @@
     const road = document.getElementById("road"), bar = document.querySelector(".topbar");
     const from = window.scrollY, to = Math.max(from, road.getBoundingClientRect().top + from - (bar ? bar.offsetHeight : 0) + 8);
     const follow = from < 40 && to > from + 40; // only if the visitor has not scrolled yet
-    const D = follow ? Math.min(3.4, Math.max(2, (to - from) / 420)) : 0.6;
-    let t0 = 0, stop = false, id = 0;
+    const D = follow ? Math.min(5, Math.max(3, (to - from) / 380)) : 0.6;
+    let t0 = 0, stop = false, y = from;
     const quit = () => { stop = true; };
     const evs = ["wheel", "touchstart", "keydown", "mousedown"];
     if (follow) evs.forEach((e) => window.addEventListener(e, quit, { passive: true, once: true }));
     const tick = (now) => {
       t0 ||= now;
-      const k = cl((now - t0) / 1000 / D), e = io(k);
-      linkF = Math.max(linkF, stop ? Math.min(1, linkF + 0.06) : e);
-      setLink(linkF);
-      if (follow && !stop) window.scrollTo(0, from + (to - from) * e);
-      if (linkF < 1) id = requestAnimationFrame(tick);
+      const k = cl((now - t0) / 1000 / D);
+      linkF = Math.max(linkF, stop ? Math.min(1, linkF + 0.06) : io(k));
+      const tip = setLink(linkF);
+      if (follow && !stop) {
+        // keep the plane a little above the middle of the screen; never scroll back up
+        const want = linkF >= 1 ? to : Math.min(to, Math.max(from, tip ? tip - innerHeight * 0.45 : y));
+        y = Math.max(y, y + (want - y) * 0.12);
+        window.scrollTo(0, y);
+      }
+      if (linkF < 1 || (follow && !stop && to - y > 2)) requestAnimationFrame(tick);
       else evs.forEach((ev) => window.removeEventListener(ev, quit));
     };
-    id = requestAnimationFrame(tick);
+    requestAnimationFrame(tick);
   }
   if (TH) {
     const replay = TH.querySelector(".thread__replay");
@@ -305,9 +310,13 @@
       pts.push({ x: ex.x - box.left, y: ex.y - box.top });
       // narrow screens: stay in the right margin past the hero text, then cross over to the left
       if (!desktop) pts.push({ x: ex.x - box.left, y: rel("top").b - 30 });
-      pts.push(
-        { x: X(0.4, 7), y: ab.t + 10 }, { x: X(0.36, -5), y: (ab.t + ab.b) / 2 }, { x: X(0.41, 6), y: ab.b - 10 },
-        { x: X(0.86, -4), y: rs.t + 40 }, { x: X(0.84, 5), y: (rs.t + 40) / 2 - 20 });
+      // two loop-the-loops beside the About heading (wide screens) or in the left margin (narrow):
+      // a prolate cycloid running down the page, which loops back on itself while b > a
+      const b = desktop ? 72 : 15, cx = desktop ? W * 0.27 : sx - b;
+      const y0 = desktop ? ab.t + 110 : ab.t + 34, y1 = desktop ? Math.max(y0 + 160, ab.b - 60) : y0 + 130;
+      const T = 4 * Math.PI, a = (y1 - y0) / T;
+      for (let k = 0; k <= 32; k++) { const t = (k / 32) * T; pts.push({ x: cx + b - b * Math.cos(t), y: y0 + a * t - b * Math.sin(t) }); }
+      pts.push({ x: X(0.41, 6), y: ab.b - 10 }, { x: X(0.86, -4), y: rs.t + 40 }, { x: X(0.84, 5), y: (rs.t + 40) / 2 - 20 });
     }
     const seam = pts.length;
     pts.push({ x: desktop ? (mapOn ? W * 0.78 : W * 0.84) : sx, y: 0 });
@@ -352,7 +361,16 @@
       const link = el("path", { d: dLink, class: "r-line" }, shown);
       const ml = link.getTotalLength();
       mp.style.strokeDasharray = `${ml} ${ml}`;
-      setLink = (f) => (mp.style.strokeDashoffset = String(ml * (1 - f)));
+      // a little plane flies at the tip while the line is drawn
+      const plane = el("path", { class: "r-plane", d: "M11 0 L4 -1.5 L-1 -9 L-3.6 -9 L-0.6 -1.7 L-6.2 -1.5 L-8.6 -4.6 L-10.2 -4.6 L-8.8 0 L-10.2 4.6 L-8.6 4.6 L-6.2 1.5 L-0.6 1.7 L-3.6 9 L-1 9 L4 1.5 Z" }, lg);
+      const top = box.top + scrollY;
+      setLink = (f) => {
+        mp.style.strokeDashoffset = String(ml * (1 - f));
+        const s0 = ml * f, p = link.getPointAtLength(s0), q = link.getPointAtLength(Math.min(ml, s0 + 2));
+        plane.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${((Math.atan2(q.y - p.y, q.x - p.x) * 180) / Math.PI).toFixed(1)})`);
+        plane.style.opacity = f > 0.001 && f < 0.995 ? "1" : "0";
+        return top + p.y; // the plane's position on the page
+      };
       setLink(linkF);
       link.style.strokeDashoffset = String(ex.len % 9); // the dots keep their 9px rhythm across the join
       linkLen = link.getTotalLength();
