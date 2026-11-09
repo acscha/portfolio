@@ -165,7 +165,7 @@
       }
       if (linkF < 1 || (follow && to - y > 2)) return requestAnimationFrame(tick);
       evs.forEach((ev) => window.removeEventListener(ev, quit));
-      // landed: the trail fades away and the data cluster comes back, ready to replay
+      // landed: the trail fades away; the first screen stays empty until someone replays
       linkGone = true;
       flying = false;
       const layer = document.querySelector(".road-link");

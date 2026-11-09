@@ -558,10 +558,8 @@ html.m-road .road__svg .r-print.is-on ellipse { animation: step 0.35s cubic-bezi
 .navword__route path:first-child { stroke-dasharray: 0.1 6.5; }
 @keyframes route { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 
-/* after the plane has landed: just the cluster again, fading back in */
-.thread.is-idle :is(.thread__tail, .thread__tail-halo, .thread__road, .thread__road-halo) { display: none; }
-.thread.is-idle .bits { animation: back 1.2s ease both; }
-@keyframes back { from { opacity: 0; } to { opacity: 1; } }
+/* after the plane has left: the data has become the route, so the first screen is empty ("replay" brings it back) */
+.thread.is-idle :is(.thread__tail, .thread__tail-halo, .thread__road, .thread__road-halo, .bits) { display: none; }
 
 /* while the animation is waiting to start there is no stand-in line (that is for no-JS / reduced motion) */
 @media (prefers-reduced-motion: no-preference) {

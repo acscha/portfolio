@@ -8,9 +8,9 @@
 //
 // Three layouts, chosen by CSS: "w" (1100px and up), "d" (640 to 1099px), "m" (phones).
 const LAYOUT = {
-  w: { W: 1100, H: 250, n: 440, ball: { cx: 470, cy: 118, r: 110 }, font: 11.5 },
-  d: { W: 700, H: 250, n: 340, ball: { cx: 330, cy: 118, r: 102 }, font: 11 },
-  m: { W: 340, H: 230, n: 220, ball: { cx: 182, cy: 106, r: 84 }, font: 10.5 },
+  w: { W: 1100, H: 300, n: 520, ball: { cx: 470, cy: 146, r: 138 }, font: 12 },
+  d: { W: 700, H: 290, n: 400, ball: { cx: 330, cy: 142, r: 126 }, font: 11.5 },
+  m: { W: 340, H: 260, n: 260, ball: { cx: 178, cy: 128, r: 104 }, font: 11 },
 };
 export const TILT = 0.38;
 // the symbols: mostly 0s and 1s, with some brackets and operators, like raw data
