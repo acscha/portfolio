@@ -544,9 +544,21 @@ html.m-road .road__svg .r-print.is-on ellipse { animation: step 0.35s cubic-bezi
 
 /* "navigate" in the tagline: scattered letters settle into line, then a dotted route draws in */
 .navword { position: relative; display: inline-block; white-space: nowrap; color: var(--burgundy); }
-.navword__letters span { display: inline-block; animation: settle 0.9s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(0.5s + var(--i) * 0.07s); }
+.navword__letters span { display: inline-block; }
+@media (prefers-reduced-motion: no-preference) {
+  /* scattered until the hero plays (JavaScript adds .is-go); without JavaScript it just shows */
+  html.m-enter .navword:not(.is-go) .navword__letters span { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0.35; }
+  html.m-enter .navword:not(.is-go) .navword__route { clip-path: inset(0 100% 0 0); }
+  .navword.is-go .navword__letters span { animation: settle 0.9s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(0.15s + var(--i) * 0.08s); }
+  .navword.is-go .navword__route { animation: route 1s ease-out 0.95s both; }
+}
 @keyframes settle { from { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0.35; } to { transform: none; opacity: 1; } }
-.navword__route { position: absolute; left: -2%; width: 106%; bottom: -0.32em; height: 0.36em; overflow: visible; animation: route 1s ease-out 1.25s both; }
+.navword__route { position: absolute; left: -2%; width: 106%; bottom: -0.32em; height: 0.36em; overflow: visible; }
 .navword__route path { fill: none; stroke: var(--burgundy); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .navword__route path:first-child { stroke-dasharray: 0.1 6.5; }
 @keyframes route { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* after the plane has landed: just the cluster again, fading back in */
+.thread.is-idle :is(.thread__tail, .thread__tail-halo, .thread__road, .thread__road-halo) { display: none; }
+.thread.is-idle .bits { animation: back 1.2s ease both; }
+@keyframes back { from { opacity: 0; } to { opacity: 1; } }

@@ -124,13 +124,20 @@
   const TH = document.querySelector("[data-thread]");
   const cl = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
   const io = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(2 - 2 * x, 3) / 2);
-  const thread = { exit: null };
+  const thread = { exit: null, retract: null, idle: null };
   // The stretch of line below the hero draws itself after the hero animation ("winds down the
   // page") and the page follows it to the road. linkF is how much of it is drawn (0 to 1).
   // linkLen: its length in px. Once the plane has landed the trail fades away (linkGone);
   // with reduced motion there is no flight and no trail.
-  let linkF = TH && !reduce.matches ? 0 : 1, wound = false, setLink = () => {}, linkLen = 0, linkGone = !TH || reduce.matches;
+  let linkF = TH && !reduce.matches ? 0 : 1, setLink = () => {}, linkLen = 0, linkGone = !TH || reduce.matches;
+  let flying = false;
   function windDown() {
+    if (flying) return;
+    flying = true;
+    linkF = 0; linkGone = false;
+    const layer0 = document.querySelector(".road-link");
+    if (layer0) layer0.classList.remove("is-gone");
+    setLink(0);
     const road = document.getElementById("road"), bar = document.querySelector(".topbar");
     const from = window.scrollY, to = Math.max(from, road.getBoundingClientRect().top + from - (bar ? bar.offsetHeight : 0) + 8);
     // the page follows the plane only if the visitor has not scrolled yet, and stops following
@@ -141,9 +148,13 @@
     const quit = () => { follow = false; };
     const evs = ["wheel", "touchstart", "keydown", "mousedown"];
     evs.forEach((e) => window.addEventListener(e, quit, { passive: true, once: true }));
+    const REEL = 0.9; // seconds: the hero line reels in toward its far end before the plane takes off
     const tick = (now) => {
       t0 ||= now;
-      const k = cl((now - t0) / 1000 / D);
+      const r = (now - t0) / 1000;
+      if (r < REEL) { thread.retract && thread.retract(io(r / REEL)); return requestAnimationFrame(tick); }
+      thread.retract && thread.retract(1);
+      const k = cl((r - REEL) / D);
       linkF = Math.max(linkF, 0.5 - 0.5 * Math.cos(Math.PI * k)); // gentle start and finish
       const tip = setLink(linkF);
       if (follow) {
@@ -154,10 +165,12 @@
       }
       if (linkF < 1 || (follow && to - y > 2)) return requestAnimationFrame(tick);
       evs.forEach((ev) => window.removeEventListener(ev, quit));
-      // landed: the trail fades away
+      // landed: the trail fades away and the data cluster comes back, ready to replay
       linkGone = true;
+      flying = false;
       const layer = document.querySelector(".road-link");
       if (layer) layer.classList.add("is-gone");
+      thread.idle && thread.idle();
     };
     requestAnimationFrame(tick);
   }
@@ -215,6 +228,17 @@
       // the line appears behind the landing digits
       if (launched) v.mask.style.strokeDashoffset = String(L * (1 - cl((t - T1 - FLY * 0.85) / SPREAD)));
     };
+    // the line reels in from its start toward the far end (k: 0 to 1)
+    thread.retract = (k) => { if (!v) return; v.mask.style.strokeDasharray = `${L} ${L + 40}`; v.mask.style.strokeDashoffset = String(-(L * k).toFixed(1)); };
+    thread.idle = () => { TH.classList.remove("is-done"); TH.classList.add("is-idle"); if (v) v.mask.style.strokeDasharray = `${L} ${L}`; };
+    const navword = document.querySelector(".navword");
+    // "navigate" plays once with the cluster (or after 2.5s if the cluster is not on screen yet),
+    // and again when the visitor replays
+    const goNav = (again) => {
+      if (!navword || (navword.classList.contains("is-go") && !again)) return;
+      navword.classList.remove("is-go"); void navword.getBoundingClientRect(); navword.classList.add("is-go");
+    };
+    setTimeout(goNav, 2500);
     const reset = () => bits.forEach((b) => { const q = place(b.p, v.B, 0), f = (q.z + 1) / 2; put(b, q.x, q.y, 0.7 + 0.45 * f, 0.3 + 0.7 * f); });
     const done = () => {
       run = 0;
@@ -222,22 +246,24 @@
       TH.classList.add("is-done");
       if (v) { v.mask.style.strokeDashoffset = "0"; reset(); }
       replay.hidden = false;
-      if (!wound) { wound = true; windDown(); }
+      windDown();
     };
     const step = (now) => { const t = (now - t0) / 1000; if (t >= T1 + SPREAD + FLY + 0.1) return done(); frame(t); run = requestAnimationFrame(step); };
-    const play = () => {
-      if (run || reduce.matches) return;
+    const play = (user) => {
+      if (run || flying || reduce.matches) return;
       measure();
       if (!v) return;
       launched = false;
+      v.mask.style.strokeDasharray = `${L} ${L}`;
       v.mask.style.strokeDashoffset = String(L);
-      TH.classList.remove("is-done");
+      TH.classList.remove("is-done", "is-idle");
+      goNav(user === true);
       TH.classList.add("is-live");
       replay.hidden = true;
       t0 = performance.now();
       run = requestAnimationFrame(step);
     };
-    TH.addEventListener("click", play);
+    TH.addEventListener("click", () => play(true));
     if (!reduce.matches) {
       // start once fonts have settled, the tab is visible and the drawing is on screen
       const whenVisible = () => new Promise((r) => (document.hidden ? document.addEventListener("visibilitychange", function f() { if (!document.hidden) { document.removeEventListener("visibilitychange", f); r(); } }) : r()));
