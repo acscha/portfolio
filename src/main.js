@@ -415,6 +415,29 @@
     });
     pinAt.forEach((f, i) => (pinAt[i] = { f, el: stopEls[i] }));
 
+    // footprints instead of dots on the leg into any stop marked "walk" in content/road.json
+    prints = [];
+    pinAt.forEach(({ f, el: st }, i) => {
+      if (!st || !st.hasAttribute("data-walk") || !i) return;
+      const a = pinAt[i - 1].f * length + 14, b = f * length - 14;
+      if (b <= a) return;
+      // paper over the dots on this stretch
+      const erase = el("path", { d, class: "r-erase" }, g);
+      erase.style.strokeDasharray = `0 ${a} ${b - a} ${length}`;
+      const gap = desktop ? 22 : 18, k = desktop ? 1.25 : 1;
+      for (let s = a, n = 0; s <= b; s += gap, n++) {
+        const p = center.getPointAtLength(s), q = center.getPointAtLength(Math.min(length, s + 1));
+        const ang = Math.atan2(q.y - p.y, q.x - p.x), side = n % 2 ? 1 : -1;
+        const x = p.x - Math.sin(ang) * side * 4.5, y = p.y + Math.cos(ang) * side * 4.5;
+        const deg = (ang * 180) / Math.PI + side * 7;
+        // a shoe print pointing along the road: the sole, then the heel behind it
+        const fp = el("g", { class: "r-print", transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${deg.toFixed(1)}) scale(${k})` }, g);
+        el("ellipse", { cx: 2.6, cy: 0, rx: 4.3, ry: 2.3 }, fp);
+        el("ellipse", { cx: -4.6, cy: 0, rx: 2, ry: 1.8 }, fp);
+        prints.push({ f: s / length, el: fp });
+      }
+    });
+
     // a small traveller rides the tip of the road
     traveler = reduce.matches ? null : el("g", { class: "r-trav" }, svg);
     if (traveler) {
@@ -428,12 +451,14 @@
     update();
   }
 
+  let prints = [];
   let pinAt = [], traveler = null, roadPath = null, shown = 0, loop = 0;
   // shown eases toward drawn, so the pen keeps moving a moment after you stop scrolling
   function paint() {
     if (!mask) return;
     mask.style.strokeDashoffset = String(length * (1 - shown));
     pinAt.forEach(({ f, el }) => el && el.classList.toggle("is-reached", shown >= f - 0.004 || el.classList.contains("is-reached")));
+    prints.forEach((p) => shown >= p.f && p.el.classList.add("is-on")); // each step lands as the road reaches it
     if (traveler && roadPath) {
       const p = roadPath.getPointAtLength(Math.max(0, length * shown));
       traveler.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);

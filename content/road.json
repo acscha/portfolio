@@ -1,5 +1,5 @@
 {
-  "_readme": "Edit this file to change the road, the stats strip and the ledger. Dates are YYYY or YYYY-MM, or \"present\". Anything in [BRACKETS] shows on the site as a highlighted placeholder. kind is \"job\" (full sign) or \"life\" (lighter sign: studied or lived). lat/lon are city-center coordinates and drive every distance on the page. highlights are the short lines on the map; details are the full list shown when a stop is opened.",
+  "_readme": "Edit this file to change the road, the stats strip and the ledger. Dates are YYYY or YYYY-MM, or \"present\". Anything in [BRACKETS] shows on the site as a highlighted placeholder. kind is \"job\" (full sign) or \"life\" (lighter sign: studied or lived). lat/lon are city-center coordinates and drive every distance on the page. highlights are the short lines on the map; details are the full list shown when a stop is opened. Set \"walk\": true on a stop to draw the leg into it as footprints instead of dots.",
   "stops": [
     {
       "id": "los-angeles",
@@ -189,7 +189,8 @@
             "Manage one PM and a data development team, run the roadmap, backlog and releases in Jira, and lead airline client workshops"
           ]
         }
-      ]
+      ],
+      "walk": true
     }
   ]
 }

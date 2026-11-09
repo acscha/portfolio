@@ -524,3 +524,12 @@ html.m-road .stop.is-reached .post :is(.post__name, .post__logo, .post__badge) {
 
 /* on narrow screens the line runs down the right margin past this text */
 @media (max-width: 859px) { .hero__aside { padding-right: 40px; } }
+
+/* footprints on a walked leg (see "walk" in content/road.json) */
+.road__svg .r-erase { fill: none; stroke: var(--paper); stroke-width: 12; stroke-linecap: butt; }
+.road__svg .r-print { fill: var(--burgundy); stroke: none; }
+.road__svg .r-print ellipse { transform-box: fill-box; transform-origin: center; }
+html.m-road .road__svg .r-print { opacity: 0; transition: opacity 0.25s ease; }
+html.m-road .road__svg .r-print.is-on { opacity: 1; }
+html.m-road .road__svg .r-print.is-on ellipse { animation: step 0.35s cubic-bezier(.3,1.5,.5,1) both; }
+@keyframes step { from { transform: scale(0.3); } to { transform: scale(1); } }

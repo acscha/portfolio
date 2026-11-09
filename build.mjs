@@ -260,7 +260,7 @@ function renderRoad(prefix) {
       const years = s.to === "present" && isPh(s.from) ? '<mark class="ph">[ADD]</mark> to present' : ph(span(s.from, s.to));
       const nRoles = (s.roles || []).length;
       const cue = nRoles ? `${plural((s.roles || []).reduce((t, r) => t + (r.details || r.highlights || []).length, 0), "detail")}` : "";
-      return `<li class="stop stop--${s.kind}${s.destination ? " stop--destination" : ""} stop--${side}" id="stop-${s.id}" data-shift="${changes.length}">
+      return `<li class="stop stop--${s.kind}${s.destination ? " stop--destination" : ""} stop--${side}" id="stop-${s.id}" data-shift="${changes.length}"${s.walk ? " data-walk" : ""}>
         ${legHtml}
         <div class="stop__body">
           <span class="stop__pin" aria-hidden="true"></span>
