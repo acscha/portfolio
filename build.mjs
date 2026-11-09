@@ -533,8 +533,7 @@ function renderHome(feed) {
   const prefix = "";
   const about = markdown(fs.readFileSync(path.join(ROOT, "content/about.md"), "utf8"));
   const dest = stops[stops.length - 1];
-  const thread = renderThread({ ROOT, warnings });
-  if (thread.placeholder) warnings.push("Hero tangle is a placeholder. Add assets/art/tangle.png and run `npm run trace`.");
+  const thread = renderThread();
   const body = `
 <svg class="road-link" aria-hidden="true" focusable="false"></svg>
 <section class="hero" id="top" aria-labelledby="hero-title" data-enter>
@@ -551,7 +550,7 @@ function renderHome(feed) {
     </div>
     <div class="hero__art thread" data-thread>
       ${thread.html}
-      <p class="thread__foot"><button class="thread__replay mono" type="button" hidden>replay</button>${thread.placeholder ? ' <mark class="ph">[PLACEHOLDER TANGLE: add assets/art/tangle.png]</mark>' : ""}</p>
+      <p class="thread__foot"><button class="thread__replay mono" type="button" hidden>replay</button></p>
     </div>
     <div class="hero__aside">
       <p class="hero__pos">${esc(site.positioning)}</p>
