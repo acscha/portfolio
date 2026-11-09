@@ -2,7 +2,7 @@ Drop your doodles and watercolors here. The build picks them up by name (.webp, 
 
 | File name   | Where it shows                                  | Suggested size |
 |-------------|-------------------------------------------------|----------------|
-| banner.*    | Hero, right of your name (until then: the Biot skyline sketch) | 1200 x 900 |
+| banner.*    | Hero, right of your name (until then: the Nice skyline sketch) | 1200 x 900 |
 | skyline-<stop id>.* | Replaces my line sketch for that stop, e.g. skyline-vienna.svg. Ids are in content/road.json | 480 x 200, ground line near the bottom |
 | divider.*   | Small doodle beside the dotted trail between sections | 200 x 200 |
 | corner.*    | Top-right corner of each project card           | 200 x 200      |

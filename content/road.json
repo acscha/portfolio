@@ -155,12 +155,12 @@
       "roles": []
     },
     {
-      "id": "biot",
-      "city": "Biot",
-      "region": "Provence",
+      "id": "nice",
+      "city": "Nice",
+      "region": "Côte d'Azur",
       "country": "France",
-      "lat": 43.6286,
-      "lon": 7.0961,
+      "lat": 43.7102,
+      "lon": 7.262,
       "from": "[ADD]",
       "to": "present",
       "kind": "job",
