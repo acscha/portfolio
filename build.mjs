@@ -138,16 +138,58 @@ function cvButton(prefix, cls = "btn btn--primary", text = "Download CV") {
 }
 
 // One-line skyline for a stop; the user's own drawing (assets/art/skyline-<id>.*) wins.
-function skyline(s, prefix) {
+// ---------- signposts: one board per company, with its logo ----------
+const coName = (c) => String(c || "").split(" (")[0].trim();
+const coSlug = (c) => coName(c).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+// A logo from assets/logos/<company>.svg, drawn in ink; without one, a round badge with the initial.
+function logoMark(company, x, y, size) {
+  const file = path.join(ROOT, "assets/logos", `${coSlug(company)}.svg`);
+  if (fs.existsSync(file)) {
+    const svg = fs.readFileSync(file, "utf8");
+    const vb = (svg.match(/viewBox="([^"]+)"/) || [])[1] || "0 0 24 24";
+    const inner = svg.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "").replace(/<title>[\s\S]*?<\/title>/g, "");
+    return `<svg class="post__logo" x="${x}" y="${y}" width="${size}" height="${size}" viewBox="${vb}">${inner}</svg>`;
+  }
+  const msg = `No logo for ${coName(company)}: add assets/logos/${coSlug(company)}.svg (a round badge shows until then).`;
+  if (!isPh(company) && !warnings.includes(msg)) warnings.push(msg);
+  const r = size / 2;
+  return `<g class="post__badge"><circle cx="${x + r}" cy="${y + r}" r="${r - 0.4}"/><text x="${x + r}" y="${y + r + 0.4}">${esc(coName(company).charAt(0).toUpperCase())}</text></g>`;
+}
+const POST_W = 112;
+// A village signpost on the ground line. side "right": it stands right of the skyline and the
+// boards point right (toward the road); "left": the mirror image.
+function signpost(companies, side, x0) {
+  const pole = side === "right" ? x0 + 12 : x0 + POST_W - 12;
+  const dir = side === "right" ? 1 : -1, h = 20;
+  const boards = companies.slice(0, 3).map((c, i) => {
+    const name = coName(c), y = 16 + i * 26;
+    const w = Math.min(POST_W - 16, Math.round(32 + name.length * 6.7));
+    const a = pole - dir * 5, b = pole + dir * w; // board runs from just behind the pole to its tip
+    const body = `M${a} ${y} H${b} L${b + dir * 8} ${y + h / 2} L${b} ${y + h} H${a} Z`;
+    const left = Math.min(a, b) + (dir > 0 ? 5 : 13);
+    return `<path class="post__board" d="${body}" pathLength="1" style="--i:${20 + i}"/>
+      ${logoMark(c, left, y + 3.5, 13)}<text class="post__name" x="${left + 17}" y="${y + h / 2 + 0.5}">${esc(name)}</text>`;
+  });
+  return `<g class="post"><path d="M${pole} 88 V${10} M${pole - 3} 10 H${pole + 3}" pathLength="1" style="--i:19"/>${boards.join("")}</g>`;
+}
+
+// One-line skyline for a stop, with a signpost for the companies there.
+// The user's own drawing (assets/art/skyline-<id>.*) wins (and then there is no signpost).
+function skyline(s, prefix, side) {
   const own = art(`skyline-${s.id}`);
   if (own) return `<img class="sky" src="${prefix}${own}" alt="" loading="lazy" decoding="async">`;
   const paths = SKYLINES[s.id];
   if (!paths) return "";
-  const d = [...paths, GROUND, ...(s.destination ? [HEART] : [])];
+  const companies = [...new Set((s.roles || []).map((r) => r.company).filter((c) => c && !isPh(c)))];
+  const post = companies.length ? (side === "left" ? "left" : "right") : "";
+  const W = 240 + (post ? POST_W : 0), shift = post === "left" ? POST_W : 0;
+  const ground = `M3 88 c 5 0 6 -2 11 -2 s 6 2 11 2 H${W - 25} c 5 0 6 -2 11 -2 s 6 2 11 2`;
+  const d = [...paths, ...(s.destination ? [HEART] : [])];
   // pathLength="1" lets CSS draw each line on in turn (--i staggers them)
-  return `<svg class="sky" viewBox="0 0 240 100" aria-hidden="true" focusable="false"><g>${d
-    .map((x, i) => `<path d="${x}" pathLength="1" style="--i:${i}"/>`)
-    .join("")}${GROUND_DOTS.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8"/>`).join("")}</g></svg>`;
+  return `<svg class="sky${post ? " sky--post" : ""}" viewBox="0 0 ${W} 100" aria-hidden="true" focusable="false">
+    <g transform="translate(${shift} 0)">${d.map((x, i) => `<path d="${x}" pathLength="1" style="--i:${i}"/>`).join("")}</g>
+    <path d="${ground}" pathLength="1" style="--i:${d.length}"/>${[3, W - 3].map((x) => `<circle cx="${x}" cy="88" r="1.8"/>`).join("")}
+    ${post ? signpost(companies, post, post === "right" ? 240 : 0) : ""}</svg>`;
 }
 
 // The full stop, shown in the expanded panel when a city is opened. One <template> per stop.
@@ -171,7 +213,7 @@ function stopPanel(s, i, where, years, prefix) {
     t ? `<button class="panel__step panel__step--${dir}" type="button" data-stop="${t.id}"><span aria-hidden="true">${dir === "prev" ? "←" : "→"}</span> <span class="hand">${esc(t.city)}</span></button>` : "<span></span>";
   return `<template id="tpl-${s.id}">
     <header class="panel__head">
-      ${skyline(s, prefix)}
+      ${skyline(s, prefix, "right")}
       <h2 class="panel__place hand" id="stop-panel-title">${esc(s.city)}</h2>
       <p class="panel__meta mono">${[esc(where), coords(s)].filter(Boolean).join(" · ")}</p>
       <p class="panel__years mono">${years}${duration(s.from, s.to) != null ? ` · ${yrs(duration(s.from, s.to))}` : ""}</p>
@@ -223,7 +265,7 @@ function renderRoad(prefix) {
         <div class="stop__body">
           <span class="stop__pin" aria-hidden="true"></span>
           <article class="sign" aria-labelledby="stop-${s.id}-name">
-            ${skyline(s, prefix)}
+            ${skyline(s, prefix, side === "left" ? "right" : "left")}
             <h3 class="sign__place hand" id="stop-${s.id}-name"><button class="sign__open" type="button" data-stop="${s.id}" aria-haspopup="dialog" aria-controls="stop-panel">${esc(s.city)}</button></h3>
             ${s.destination ? '<p class="sign__flag mono">where the road is now</p>' : ""}
             <p class="sign__coords mono">${coords(s)}</p>

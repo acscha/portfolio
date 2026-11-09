@@ -511,3 +511,13 @@ img.card__corner { object-fit: contain; border: 0; }
 /* the replay link keeps its space while hidden, so nothing moves when it appears */
 .thread__replay[hidden] { display: inline-block; visibility: hidden; }
 @media (min-width: 860px) { .trail--linked .trail__art, .trail--linked.trail--flip .trail__art { left: auto; right: 0; } }
+
+/* ---------- signposts on the city sketches: one board per company ---------- */
+.sky--post { max-width: 420px; }
+.sky .post__board { fill: var(--paper); }
+.sky .post__name { font: 500 11px var(--mono); fill: var(--ink); dominant-baseline: central; letter-spacing: 0.01em; }
+.sky .post__logo path { fill: var(--ink); stroke: none; }
+.sky .post__badge text { font: 600 8px var(--mono); fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+html.m-road .stop .post :is(.post__name, .post__logo, .post__badge) { opacity: 0; transition: opacity 0.5s ease 1.1s; }
+html.m-road .stop.is-reached .post :is(.post__name, .post__logo, .post__badge) { opacity: 1; }
+@media (min-width: 860px) { .sky--post { max-width: none; } }
