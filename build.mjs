@@ -491,6 +491,7 @@ function renderWriting({ posts, source }) {
   return `<section class="section writing" id="writing" aria-labelledby="writing-title" data-feed="${source}">
     <div class="wrap writing__inner split">
       <header class="section__head">
+        <div class="writing__village">${skyline({ id: "village" }, "")}</div>
         <p class="eyebrow hand">the end of the road, for now</p>
         <h2 id="writing-title">${esc(s.name)}</h2>
         <p class="lede">${ph(s.blurb)}</p>
@@ -631,7 +632,9 @@ ${trail(prefix, true, true)}
 ${renderRoad(prefix)}
 ${trail(prefix)}
 ${renderProjects(prefix)}
-${trail(prefix, true)}
+<div class="vroad" aria-hidden="true">
+  <svg viewBox="0 0 1000 420" preserveAspectRatio="none" focusable="false"><path d="M760 0 C 760 40, 900 50, 880 95 S 640 120, 620 160 S 760 205, 700 240 S 380 250, 360 295 S 470 345, 400 375 S 160 380, 160 420"/></svg>
+</div>
 ${renderWriting(feed)}
 ${trail(prefix)}
 <section class="section contact" id="contact" aria-labelledby="contact-title">

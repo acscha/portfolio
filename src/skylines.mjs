@@ -170,6 +170,35 @@ export const SKYLINES = {
     "M128 30 m -8 0 a 8 8 0 1 0 16 0 a 8 8 0 1 0 -16 0",
     birds([[96, 24], [106, 18, 0.7]]),
   ],
+  // a typical Provence hill village (for The Village Roadmap section, not a stop)
+  village: [
+    // the hill
+    "M6 88 C 40 86, 58 62, 100 52 S 176 56, 214 88",
+    // olive tree
+    "M26 86 C 27 80, 24 76, 26 70 M26 76 c 3 -2 5 -4 6 -8",
+    "M26 70 c -10 0 -14 -8 -8 -12 c 0 -8 10 -10 14 -4 c 6 -4 14 0 12 6 c 6 4 2 12 -6 10 c -2 2 -8 2 -12 0",
+    // stone houses with low tiled roofs, climbing the hill
+    "M58 76 V66 l7 -4 l7 4 V73",
+    "M72 68 V58 l8 -4 l8 4 V62",
+    "M88 60 V48 l7 -4 l7 4 V55",
+    // the church and its bell tower, with a wrought-iron bell cage on top
+    "M102 54 V40 h18 V53 M100 40 l11 -6 l11 6",
+    "M120 53 V22 h11 V50 M120 30 h11",
+    "M120 22 C 120 13, 131 13, 131 22 M125.5 14.5 v-6 M123.5 10 h4 M125.5 22 v-4",
+    // more houses down the far side
+    "M131 50 V43 l7 -4 l7 4 V53",
+    "M145 56 V48 l8 -4 l8 4 V62",
+    "M161 66 V58 l7 -4 l7 4 V72",
+    // cypresses
+    "M188 86 C 184 72, 186 58, 190 50 C 194 58, 196 72, 192 86",
+    "M201 86 C 198 76, 200 66, 203 60 C 206 66, 208 76, 205 86",
+    // lavender in the foreground
+    "M38 88 l-2 -7 M40 88 v-8 M42 88 l2 -7 M50 88 l-2 -7 M52 88 v-8 M54 88 l2 -7 M62 88 l-2 -7 M64 88 v-8 M66 88 l2 -7",
+    // details: shutters, the bell tower arch, a sun, birds
+    "M62 70 h2 M76 62 h2 M82 62 h2 M92 54 h2 M107 46 v4 M115 46 v4 M124 36 v-3 a1.5 1.5 0 0 1 3 0 v3 M135 47 h2 M149 52 h2 M155 52 h2 M165 62 h2",
+    "M222 26 m -8 0 a 8 8 0 1 0 16 0 a 8 8 0 1 0 -16 0",
+    birds([[150, 22], [162, 16, 0.7]]),
+  ],
 };
 
 // Baseline with small looped ends, like a continuous-line sketch.

@@ -321,6 +321,19 @@
     return { len, at };
   }
 
+  // ---------- the village road: draws in as it scrolls into view ----------
+  const vroad = document.querySelector(".vroad");
+  if (vroad && !reduce.matches) {
+    let vp = 0;
+    const vr = () => {
+      const r = vroad.getBoundingClientRect();
+      vp = Math.max(vp, Math.min(1, (window.innerHeight * 0.85 - r.top) / r.height));
+      vroad.style.setProperty("--p", vp.toFixed(3));
+    };
+    window.addEventListener("scroll", vr, { passive: true });
+    vr();
+  }
+
   // ---------- the road ----------
   const survey = document.querySelector(".survey");
   const svg = survey && survey.querySelector(".road__svg");
