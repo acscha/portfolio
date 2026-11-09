@@ -137,7 +137,6 @@ function cvButton(prefix, cls = "btn btn--primary", text = "Download CV") {
   return `<a class="${cls}" href="${prefix}${site.cvFile}" download>${text}</a>${missing}`;
 }
 
-// One-line skyline for a stop; the user's own drawing (assets/art/skyline-<id>.*) wins.
 // ---------- signposts: one board per company, with its logo ----------
 const coName = (c) => String(c || "").split(" (")[0].trim();
 const coSlug = (c) => coName(c).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -155,22 +154,23 @@ function logoMark(company, x, y, size) {
   const r = size / 2;
   return `<g class="post__badge"><circle cx="${x + r}" cy="${y + r}" r="${r - 0.4}"/><text x="${x + r}" y="${y + r + 0.4}">${esc(coName(company).charAt(0).toUpperCase())}</text></g>`;
 }
-const POST_W = 112;
+const POST_W = 150;
 // A village signpost on the ground line. side "right": it stands right of the skyline and the
 // boards point right (toward the road); "left": the mirror image.
 function signpost(companies, side, x0) {
   const pole = side === "right" ? x0 + 12 : x0 + POST_W - 12;
-  const dir = side === "right" ? 1 : -1, h = 20;
+  const dir = side === "right" ? 1 : -1, h = 24;
   const boards = companies.slice(0, 3).map((c, i) => {
-    const name = coName(c), y = 16 + i * 26;
-    const w = Math.min(POST_W - 16, Math.round(32 + name.length * 6.7));
+    const name = coName(c), y = 8 + i * 30;
+    const w = Math.min(POST_W - 24, Math.round(38 + name.length * 7.6));
     const a = pole - dir * 5, b = pole + dir * w; // board runs from just behind the pole to its tip
-    const body = `M${a} ${y} H${b} L${b + dir * 8} ${y + h / 2} L${b} ${y + h} H${a} Z`;
-    const left = Math.min(a, b) + (dir > 0 ? 5 : 13);
-    return `<path class="post__board" d="${body}" pathLength="1" style="--i:${20 + i}"/>
-      ${logoMark(c, left, y + 3.5, 13)}<text class="post__name" x="${left + 17}" y="${y + h / 2 + 0.5}">${esc(name)}</text>`;
+    const body = `M${a} ${y} H${b} L${b + dir * 9} ${y + h / 2} L${b} ${y + h} H${a} Z`;
+    const left = Math.min(a, b) + (dir > 0 ? 6 : 15);
+    return `<path class="post__board" d="${body}"/>
+      ${logoMark(c, left, y + 4, 16)}<text class="post__name" x="${left + 21}" y="${y + h / 2 + 0.5}">${esc(name)}</text>`;
   });
-  return `<g class="post"><path d="M${pole} 88 V${10} M${pole - 3} 10 H${pole + 3}" pathLength="1" style="--i:19"/>${boards.join("")}</g>`;
+  // the whole post drops in as one piece once the city has drawn itself (see styles.css)
+  return `<g class="post"><path class="post__pole" d="M${pole} 88 V4 M${pole - 3.5} 4 H${pole + 3.5}"/>${boards.join("")}</g>`;
 }
 
 // One-line skyline for a stop, with a signpost for the companies there.
@@ -186,7 +186,7 @@ function skyline(s, prefix, side) {
   const ground = `M3 88 c 5 0 6 -2 11 -2 s 6 2 11 2 H${W - 25} c 5 0 6 -2 11 -2 s 6 2 11 2`;
   const d = [...paths, ...(s.destination ? [HEART] : [])];
   // pathLength="1" lets CSS draw each line on in turn (--i staggers them)
-  return `<svg class="sky${post ? " sky--post" : ""}" viewBox="0 0 ${W} 100" aria-hidden="true" focusable="false">
+  return `<svg class="sky${post ? " sky--post" : ""}" viewBox="0 0 ${W} 100" style="--n:${d.length + 1}" aria-hidden="true" focusable="false">
     <g transform="translate(${shift} 0)">${d.map((x, i) => `<path d="${x}" pathLength="1" style="--i:${i}"/>`).join("")}</g>
     <path d="${ground}" pathLength="1" style="--i:${d.length}"/>${[3, W - 3].map((x) => `<circle cx="${x}" cy="88" r="1.8"/>`).join("")}
     ${post ? signpost(companies, post, post === "right" ? 240 : 0) : ""}</svg>`;

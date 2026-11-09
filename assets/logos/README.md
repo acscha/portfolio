@@ -8,7 +8,7 @@ Company logos for the signposts on the road. One file per company, named after t
 | Impact.com (Trackonomics)    | impact-com.svg |
 | Amadeus                      | amadeus.svg |
 
-Use a single-colour SVG (it is drawn in the same ink as the sketches). A company without a
+Use an SVG. Colours set in the file are kept (Pinterest and Glassdoor are in their brand colours); paths without a fill are drawn in ink. A company without a
 file gets a small round badge with its first letter instead. Then run `npm run build`.
 
 pinterest.svg and glassdoor.svg are from Simple Icons (simpleicons.org, CC0). The logos

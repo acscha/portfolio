@@ -171,6 +171,8 @@
       const layer = document.querySelector(".road-link");
       if (layer) layer.classList.add("is-gone");
       thread.idle && thread.idle();
+      document.documentElement.classList.remove("intro-running");
+      document.dispatchEvent(new Event("plane:landed"));
     };
     requestAnimationFrame(tick);
   }
@@ -278,6 +280,7 @@
       v.mask.style.strokeDasharray = `${L} ${L}`;
       v.mask.style.strokeDashoffset = String(L);
       TH.classList.remove("is-done", "is-idle");
+      document.documentElement.classList.add("intro-running");
       goNav(user === true);
       TH.classList.add("is-live");
       replay.hidden = true;
@@ -680,13 +683,14 @@
     update();
   }
 
-  let prints = [], depth = [];
+  let prints = [], depth = [], roadOpen = false;
+  document.addEventListener("plane:landed", () => { roadOpen = true; update(); });
   let pinAt = [], traveler = null, roadPath = null, shown = 0, loop = 0;
   // shown eases toward drawn, so the pen keeps moving a moment after you stop scrolling
   function paint() {
     if (!mask) return;
     mask.style.strokeDashoffset = String(length * (1 - shown));
-    pinAt.forEach(({ f, el }) => el && el.classList.toggle("is-reached", shown >= f - 0.004 || el.classList.contains("is-reached")));
+    pinAt.forEach(({ f, el }) => el && shown >= f - 0.004 && el.classList.add("has-road"));
     prints.forEach((p) => shown >= p.f && p.el.classList.add("is-on")); // each step lands as the road reaches it
     if (traveler && roadPath) {
       const p = roadPath.at(length * shown);
@@ -708,6 +712,13 @@
   function update() {
     if (!mask) return;
     if (reduce.matches) { drawn = shown = 1; return paint(); }
+    // the road only starts once the plane has landed at the top of it. If the intro is not
+    // running (the visitor arrived further down, or it never started), it opens straight away.
+    if (!roadOpen) {
+      const intro = document.documentElement.classList.contains("intro-running");
+      if (intro || survey.getBoundingClientRect().top > window.innerHeight) return;
+      roadOpen = true;
+    }
     // draw the road down to a line just below the bottom of the screen, wherever that falls on it
     const r = survey.getBoundingClientRect();
     const lineY = window.innerHeight * 0.92 - r.top;
@@ -720,9 +731,11 @@
 
   // each city draws itself in as soon as it comes into view, whether or not the road has got there yet
   if ("IntersectionObserver" in window) {
-    const seen = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("is-reached"); seen.unobserve(e.target); } }), { rootMargin: "0px 0px -12% 0px" });
-    survey.querySelectorAll(".stop").forEach((st) => seen.observe(st));
-  } else survey.querySelectorAll(".stop").forEach((st) => st.classList.add("is-reached"));
+    // watch the sketch itself, and start when it is about a third of the way up the screen,
+    // so every city draws in front of you rather than at (or below) the bottom edge
+    const seen = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.closest(".stop").classList.add("is-reached"); seen.unobserve(e.target); } }), { rootMargin: "0px 0px -32% 0px" });
+    survey.querySelectorAll(".stop .sky").forEach((sk) => seen.observe(sk));
+  } else survey.querySelectorAll(".stop").forEach((st) => st.classList.add("is-reached", "has-road"));
 
   const schedule = (fn) => { let id = 0; return () => { cancelAnimationFrame(id); id = requestAnimationFrame(fn); }; };
   window.addEventListener("scroll", schedule(update), { passive: true });
