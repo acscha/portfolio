@@ -136,7 +136,7 @@
     // the page follows the plane only if the visitor has not scrolled yet, and stops following
     // the moment they scroll, tap or press a key; the plane itself always flies at the same pace
     let follow = from < 40 && to > from + 40;
-    const D = Math.min(12, Math.max(7, linkLen / 260)); // seconds: about 260px of trail a second
+    const D = Math.min(8, Math.max(4.5, linkLen / 430)); // seconds: about 430px of trail a second
     let t0 = 0, y = from;
     const quit = () => { follow = false; };
     const evs = ["wheel", "touchstart", "keydown", "mousedown"];
@@ -318,16 +318,20 @@
       pts.push({ x: ex.x - box.left, y: ex.y - box.top });
       // narrow screens: stay in the right margin past the hero text, then cross over to the left
       if (!desktop) pts.push({ x: ex.x - box.left, y: rel("top").b - 30 });
-      // two loops right around the "About me" heading: in at the top, anticlockwise twice,
-      // out at the bottom, drifting down a little so the two circles do not sit on top of each other
+      // one wide loop around the "About me" heading. It comes in on the right side already
+      // heading down and goes round clockwise. Wide screens: once round, out on the right side,
+      // heading down. Narrow: a quarter more, out at the bottom heading left, onto the left-edge line.
+      // It drifts down a little so the way out does not sit on the way in.
       const h = document.getElementById("about-title").getBoundingClientRect();
       const hx = h.left - box.left + h.width / 2, hy = h.top - box.top + h.height / 2;
-      const rx = h.width / 2 + (desktop ? 40 : 26), ry = h.height / 2 + (desktop ? 34 : 20);
-      for (let k = 0; k <= 60; k++) {
-        // wide: out at the bottom, heading right; narrow: out on the left side, onto the left-edge line
-        const u = k / 60, th = -Math.PI / 2 - u * (desktop ? 5 : 4.5) * Math.PI;
-        pts.push({ x: hx + rx * Math.cos(th), y: hy + ry * Math.sin(th) + u * 12 });
+      const rx = Math.min(h.width / 2 + (desktop ? 90 : 40), hx + box.left - 12), ry = h.height / 2 + (desktop ? 60 : 26);
+      const turn = desktop ? 2 * Math.PI : 2.5 * Math.PI, n = desktop ? 24 : 30;
+      for (let k = 0; k <= n; k++) {
+        const u = k / n, th = u * turn;
+        pts.push({ x: hx + rx * Math.cos(th), y: hy + ry * Math.sin(th) + u * 18 });
       }
+      // narrow: straight onto the left-edge line, clear of the paragraph
+      if (!desktop) pts.push({ x: sx + 4, y: hy + ry + 26 }, { x: sx, y: hy + ry + 70 });
       pts.push({ x: X(0.41, 6), y: ab.b - 10 }, { x: X(0.86, -4), y: rs.t + 40 }, { x: X(0.84, 5), y: (rs.t + 40) / 2 - 20 });
     }
     const seam = pts.length;
@@ -351,9 +355,19 @@
     }
     // Catmull-Rom through every point, as cubic Beziers; it leaves the hero heading straight down
     const P = [{ x: pts[0].x, y: pts[0].y - 60 }, ...pts, pts[pts.length - 1]];
+    // centripetal Catmull-Rom: stays smooth where far-apart points meet close ones (no kinks
+    // or little overshoots going into and out of the loop)
     const seg = (i) => {
       const p0 = P[i], p1 = P[i + 1], p2 = P[i + 2], p3 = P[i + 3] || p2, f = (n) => n.toFixed(1);
-      return ` C ${f(p1.x + (p2.x - p0.x) / 6)} ${f(p1.y + (p2.y - p0.y) / 6)}, ${f(p2.x - (p3.x - p1.x) / 6)} ${f(p2.y - (p3.y - p1.y) / 6)}, ${f(p2.x)} ${f(p2.y)}`;
+      const dist = (a, b) => Math.max(1e-3, Math.hypot(b.x - a.x, b.y - a.y));
+      const d1 = Math.sqrt(dist(p0, p1)), d2 = Math.sqrt(dist(p1, p2)), d3 = Math.sqrt(dist(p2, p3));
+      const c = (k) => {
+        const b1 = (d1 * d1 * p2[k] - d2 * d2 * p0[k] + (2 * d1 * d1 + 3 * d1 * d2 + d2 * d2) * p1[k]) / (3 * d1 * (d1 + d2));
+        const b2 = (d3 * d3 * p1[k] - d2 * d2 * p3[k] + (2 * d3 * d3 + 3 * d3 * d2 + d2 * d2) * p2[k]) / (3 * d3 * (d3 + d2));
+        return [b1, b2];
+      };
+      const [x1, x2] = c("x"), [y1, y2] = c("y");
+      return ` C ${f(x1)} ${f(y1)}, ${f(x2)} ${f(y2)}, ${f(p2.x)} ${f(p2.y)}`;
     };
     let dLink = `M ${pts[0].x} ${pts[0].y}`, d = `M ${pts[seam].x} ${pts[seam].y}`;
     for (let i = 0; i < pts.length - 1; i++) i < seam ? (dLink += seg(i)) : (d += seg(i));

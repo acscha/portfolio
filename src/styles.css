@@ -537,7 +537,7 @@ html.m-road .road__svg .r-print.is-on ellipse { animation: step 0.35s cubic-bezi
 
 /* the plane loops around these words, so the heading box hugs them */
 #about-title { width: fit-content; height: fit-content; align-self: start; }
-@media (max-width: 859px) { .about__inner { row-gap: 34px; } }
+@media (max-width: 859px) { .about__inner { row-gap: 60px; } }
 /* the plane's trail fades once it has landed (and is never shown with reduced motion) */
 .road-link { transition: opacity 1.4s ease; }
 .road-link.is-gone { opacity: 0; }
