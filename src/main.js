@@ -407,31 +407,31 @@
       layer.style.height = `${box.top - m.top + 2}px`;
       layer.replaceChildren();
       const lg = el("g", { transform: `translate(${box.left - m.left} ${box.top - m.top})` }, layer);
-      const lm = el("mask", { id: "link-reveal", maskUnits: "userSpaceOnUse", x: -2000, y: -4000, width: 8000, height: 12000 }, el("defs", {}, lg));
-      // the contrail: only a stretch just behind the plane shows, in steps that fade out further back
-      const STEPS = 12, TRAIL = desktop ? 340 : 230, chunk = TRAIL / STEPS;
-      const parts = Array.from({ length: STEPS }, (_, i) => el("path", { d: dLink, stroke: "#fff", "stroke-opacity": (1 - i / STEPS).toFixed(3), "stroke-width": 24, fill: "none" }, lm));
-      const shown = el("g", { mask: "url(#link-reveal)" }, lg);
-      el("path", { d: dLink, class: "r-halo" }, shown);
-      const link = el("path", { d: dLink, class: "r-line" }, shown);
+      // the route, measured once: a dot every 9px (the plane's contrail is drawn from these)
+      const link = el("path", { d: dLink, fill: "none", stroke: "none" }, lg);
       const ml = (linkLen = link.getTotalLength());
-      // a little plane flies at the tip while the line is drawn
+      const pts9 = [];
+      for (let s = 0; s <= ml; s += 9) pts9.push(link.getPointAtLength(s));
+      // the contrail: a short chain of dots behind the plane, fading out further back
+      const TRAIL = desktop ? 340 : 230, K = Math.ceil(TRAIL / 9) + 1;
+      const trail = Array.from({ length: K }, () => el("circle", { class: "r-dot", r: 1.6, cx: -99, cy: -99 }, lg));
+      // a little plane flies at the head of it
       const plane = el("path", { class: "r-plane", d: "M11 0 L4 -1.5 L-1 -9 L-3.6 -9 L-0.6 -1.7 L-6.2 -1.5 L-8.6 -4.6 L-10.2 -4.6 L-8.8 0 L-10.2 4.6 L-8.6 4.6 L-6.2 1.5 L-0.6 1.7 L-3.6 9 L-1 9 L4 1.5 Z" }, lg);
-      const top = box.top + scrollY;
+      const top = box.top + scrollY, flyingNow = (f) => f > 0.001 && f < 0.995;
       setLink = (f) => {
-        const s0 = ml * f;
-        parts.forEach((mp, i) => {
-          // step i covers the stretch from (i+1) to i chunks behind the plane
-          const a = Math.max(0, s0 - (i + 1) * chunk), len = Math.max(0, s0 - i * chunk - a);
-          mp.style.strokeDasharray = `0 ${a.toFixed(1)} ${len > 0 ? (len + 0.6).toFixed(1) : 0} ${ml * 2}`;
+        const s0 = ml * f, i0 = Math.floor(s0 / 9) - 1; // start one dot behind the plane's tail
+        trail.forEach((c, j) => {
+          const i = i0 - j, q = pts9[i];
+          if (!flyingNow(f) || !q) return c.setAttribute("opacity", "0");
+          c.setAttribute("cx", q.x.toFixed(1)); c.setAttribute("cy", q.y.toFixed(1));
+          c.setAttribute("opacity", Math.max(0, 1 - (s0 - i * 9) / TRAIL).toFixed(2));
         });
         const p = link.getPointAtLength(s0), q = link.getPointAtLength(Math.min(ml, s0 + 2));
         plane.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${((Math.atan2(q.y - p.y, q.x - p.x) * 180) / Math.PI).toFixed(1)}) scale(${desktop ? 1.7 : 1.4})`);
-        plane.style.opacity = f > 0.001 && f < 0.995 ? "1" : "0";
+        plane.style.opacity = flyingNow(f) ? "1" : "0";
         return top + p.y; // the plane's position on the page
       };
       setLink(linkF);
-      link.style.strokeDashoffset = String(ex.len % 9); // the dots keep their 9px rhythm across the join
       linkPx = ml;
     }
     if (!mapOn || !pins.length) return;
@@ -476,6 +476,10 @@
         (kind === "olive" ? olive : lavender)(mg);
       }
     });
+
+    // how far down the page the road has got by each 8px of its length
+    depth = [];
+    for (let s = 0, m = -Infinity; s <= length; s += 8) { m = Math.max(m, center.getPointAtLength(s).y); depth.push(m); }
 
     // where along the road each stop sits, so it can light up as the road reaches it
     const stopEls = [...survey.querySelectorAll(".stop")];
@@ -528,7 +532,7 @@
     update();
   }
 
-  let prints = [];
+  let prints = [], depth = [];
   let pinAt = [], traveler = null, roadPath = null, shown = 0, loop = 0;
   // shown eases toward drawn, so the pen keeps moving a moment after you stop scrolling
   function paint() {
@@ -544,17 +548,20 @@
   }
   function tick() {
     const gap = drawn - shown;
-    shown = Math.abs(gap) < 0.0005 ? drawn : shown + gap * 0.09;
+    shown = Math.abs(gap) < 0.0005 ? drawn : shown + gap * 0.16;
     paint();
     loop = shown === drawn ? 0 : requestAnimationFrame(tick);
   }
   function update() {
     if (!mask) return;
     if (reduce.matches) { drawn = shown = 1; return paint(); }
+    // draw the road down to a line just below the bottom of the screen, wherever that falls on it
     const r = survey.getBoundingClientRect();
-    const vh = window.innerHeight;
-    const p = (vh * 0.75 - r.top) / Math.max(1, r.height);
-    drawn = Math.max(drawn, Math.min(1, Math.max(0, p)));
+    const lineY = window.innerHeight * 0.92 - r.top;
+    let lo = 0, hi = depth.length - 1;
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (depth[mid] <= lineY) lo = mid; else hi = mid - 1; }
+    const f = depth.length ? (depth[lo] <= lineY ? (lo + 1) / depth.length : 0) : 0;
+    drawn = Math.max(drawn, Math.min(1, f));
     if (!loop) loop = requestAnimationFrame(tick);
   }
 
