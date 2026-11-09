@@ -225,6 +225,77 @@ function stopPanel(s, i, where, years, prefix) {
   </template>`;
 }
 
+// ---------- the village street: a walk-in view of the village's main street ----------
+// One-point perspective in the same 240 x 100 box as the skyline, drawn in the same thin pen.
+function villageStreet() {
+  const VX = 120, r = (n) => Math.round(n * 10) / 10;
+  // left wall runs from x 0 to 100, right wall from 240 to 140; f is the height fraction (0 eaves, 1 street)
+  const L = (x, f) => { const t = 4 + (x / 100) * 36, b = 98 - (x / 100) * 48; return [r(x), r(t + f * (b - t))]; };
+  const R = (x, f) => { const [, y] = L(240 - x, f); return [r(x), y]; };
+  const P = (pts) => "M" + pts.map((p) => p.join(" ")).join(" L");
+  const d = [];
+  // the two rows of houses, and the eaves
+  d.push(P([L(0, 0), L(100, 0), L(100, 1), L(0, 1)]).replace(/ L0 98$/, ""));
+  d.push(P([R(240, 0), R(140, 0), R(140, 1), R(240, 1)]).replace(/ L240 98$/, ""));
+  d.push(P([L(0, -0.04), L(100, -0.04)]) + " " + P([R(240, -0.04), R(140, -0.04)]));
+  // the kerbs along the foot of the houses
+  d.push(P([L(0, 1), L(100, 1)]) + " " + P([R(240, 1), R(140, 1)]));
+  // roof tiles along the eaves
+  let tiles = "";
+  for (let x = 3; x < 98; x += 4 + x / 30) { const [a, b] = L(x, -0.04), [, c] = L(x, -0.1); tiles += `M${a} ${b} V${c} `; }
+  for (let x = 237; x > 142; x -= 4 + (240 - x) / 30) { const [a, b] = R(x, -0.04), [, c] = R(x, -0.1); tiles += `M${a} ${b} V${c} `; }
+  d.push(tiles.trim());
+  // houses: one vertical per party wall
+  [22, 46, 66, 84].forEach((x) => d.push(P([L(x, -0.04), L(x, 1)])));
+  [218, 194, 174, 156].forEach((x) => d.push(P([R(x, -0.04), R(x, 1)])));
+  // windows with shutters, two floors; doors on the ground floor
+  const bays = [[4, 22], [24, 46], [48, 66], [68, 84], [86, 100]];
+  const win = (S, a, b, f1, f2) => {
+    const w = P([S(a, f1), S(b, f1), S(b, f2), S(a, f2)]) + " Z";
+    const m = (a + b) / 2;
+    return w + " " + P([S(m, f1), S(m, f2)]); // the shutters meet in the middle
+  };
+  bays.forEach(([a, b], i) => {
+    const w = (b - a) * 0.36, c = (a + b) / 2;
+    d.push(win(L, c - w / 2, c + w / 2, 0.14, 0.3));
+    d.push(win(L, c - w / 2, c + w / 2, 0.42, 0.58));
+    if (i % 2 === 0) d.push(P([L(c - w / 2, 1), L(c - w / 2, 0.72), L(c + w / 2, 0.72), L(c + w / 2, 1)]));
+    const rb = [240 - b, 240 - a];
+    const rc = (rb[0] + rb[1]) / 2;
+    d.push(win(R, rc - w / 2, rc + w / 2, 0.14, 0.3));
+    if (i !== 1) d.push(win(R, rc - w / 2, rc + w / 2, 0.42, 0.58));
+    if (i % 2 === 1) {
+      // an arched doorway
+      const [x1, y1] = R(rc - w / 2, 1), [x2, y2] = R(rc + w / 2, 1), [, yt] = R(rc, 0.7);
+      d.push(`M${x1} ${y1} V${r(yt + 3)} Q${r(rc)} ${r(yt - 2)} ${x2} ${r(yt + 3)} V${y2}`);
+    }
+  });
+  // a lantern on its bracket, flower pots by the doors
+  const [lx, ly] = L(34, 0.5);
+  d.push(`M${lx} ${ly} h5 M${r(lx + 5)} ${ly} v2 M${r(lx + 3.5)} ${r(ly + 2)} h3 v3.5 h-3 Z`);
+  [[56, 1.6], [91, 1]].forEach(([x, k]) => {
+    // a terracotta pot with a round shrub
+    const [px, py] = L(x, 1), w = 2.4 * k, h = 3 * k, rr = 2.6 * k;
+    d.push(`M${r(px - w)} ${r(py - 0.4)} l${r(0.6 * k)} ${r(-h)} h${r(2 * w - 1.2 * k)} l${r(0.6 * k)} ${r(h)} Z M${r(px)} ${r(py - h - 0.4 - rr)} m ${r(-rr)} 0 a ${rr} ${rr} 0 1 0 ${r(2 * rr)} 0 a ${rr} ${rr} 0 1 0 ${r(-2 * rr)} 0`);
+  });
+  // the far end: a little square of houses and the bell tower with its iron cage
+  d.push(`M100 40 H140 M100 50 H140 M106 40 v10 M112 40 v10 M128 40 v10 M134 40 v10`);
+  d.push(`M116 40 V25 h8 V40 M115 25 C115 19, 125 19, 125 25 M120 20 v-4 M118.5 17 h3 M118.5 32 v-3 a1.5 1.5 0 0 1 3 0 v3`);
+  // the street: cobbles getting smaller toward the far end
+  [[94, 1], [84, 0.78], [75, 0.6], [67, 0.45], [60, 0.32], [55, 0.22]].forEach(([y, k]) => {
+    const half = (y - 46) * 2.3;
+    let row = "";
+    for (let x = VX - half, n = 0; x < VX + half - 6 * k; x += 15 * k, n++) if (n % 3 !== 1) row += `M${r(x)} ${y} h${r(9 * k)} `;
+    d.push(row.trim());
+  });
+  // a plane tree in front on the right
+  // trunk and branches
+  d.push(`M210 100 C 208 86, 212 76, 206 62 M214 100 C 214 88, 217 78, 213 64 M206 62 C 201 54, 195 48, 188 44 M209 63 C 210 54, 214 48, 220 43 M213 64 C 219 58, 226 55, 234 54`);
+  // the canopy: big soft lobes, like the olive tree on the hill
+  d.push(`M180 46 c -8 -2 -10 -12 -2 -16 c -2 -10 10 -16 18 -10 c 4 -8 18 -8 22 0 c 8 -4 18 2 16 10 c 8 4 6 16 -4 16 c -2 6 -12 8 -18 4 c -6 4 -16 4 -20 -2 c -4 2 -10 2 -12 -2`);
+  return d.filter(Boolean);
+}
+
 // ---------- road section ----------
 function renderRoad(prefix) {
   const olive = art("olive"), lavender = art("lavender");
@@ -491,7 +562,9 @@ function renderWriting({ posts, source }) {
   return `<section class="section writing" id="writing" aria-labelledby="writing-title" data-feed="${source}">
     <div class="wrap writing__inner split">
       <header class="section__head">
-        <div class="writing__village">${skyline({ id: "village" }, "")}</div>
+        <div class="writing__village">${skyline({ id: "village" }, "")}
+          <svg class="street" viewBox="0 0 240 100" aria-hidden="true" focusable="false"><g class="street__view">${villageStreet().map((x, i, all) => `<path d="${x}" pathLength="1" style="--i:${i}"${i === all.length - 1 ? ' class="street__canopy"' : ""}/>`).join("")}</g></svg>
+        </div>
         <p class="eyebrow hand">the end of the road, for now</p>
         <h2 id="writing-title">${esc(s.name)}</h2>
         <p class="lede">${ph(s.blurb)}</p>

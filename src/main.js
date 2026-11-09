@@ -388,9 +388,29 @@
         t0 ||= now;
         const reach = ((now - t0) / 1000 / T) * walkLen;
         while (i < steps.length && steps[i].d <= reach) steps[i++].el.classList.add("is-on");
-        if (i < steps.length) requestAnimationFrame(tick); else done = true;
+        if (i < steps.length) requestAnimationFrame(tick); else { done = true; setTimeout(tour, 600); }
       };
       requestAnimationFrame(tick);
+    };
+    // ...and on arrival, a walk up the village's main street: the skyline gives way to the street view,
+    // which moves gently forward with a step-by-step bob, then back out to the skyline; the footprints fade.
+    const village = document.querySelector(".writing__village"), view = village && village.querySelector(".street__view");
+    const tour = () => {
+      if (!village || !view || reduce.matches) return;
+      village.classList.add("is-in");
+      const T = 5.2, t0 = performance.now() + 900; // let the street draw in first
+      const walkOn = (now) => {
+        const t = Math.max(0, (now - t0) / 1000), k = Math.min(1, t / T), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        const zoom = 1 + 0.55 * e, bob = Math.sin(t * Math.PI * 3.2) * 0.7 * (1 - Math.abs(2 * k - 1) ** 3);
+        view.setAttribute("transform", `translate(0 ${bob.toFixed(2)}) translate(120 46) scale(${zoom.toFixed(4)}) translate(-120 -46)`);
+        if (k < 1) return requestAnimationFrame(walkOn);
+        // back out: the street fades, the skyline draws itself back in, the footprints go
+        village.classList.remove("is-in");
+        village.classList.add("is-back");
+        vroad.classList.add("is-gone");
+        setTimeout(() => view.removeAttribute("transform"), 1000);
+      };
+      requestAnimationFrame(walkOn);
     };
     if ("IntersectionObserver" in window) {
       const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) { io.disconnect(); go(); } }, { threshold: 0.35 });
