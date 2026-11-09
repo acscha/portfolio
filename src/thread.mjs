@@ -1,4 +1,4 @@
-// The hero: a spinning cluster of 0s and 1s (messy data) that streams onto a dotted line,
+// The hero: a spinning cluster of 0s, 1s and data symbols (messy data) that streams onto a dotted line,
 // one digit per dot. The dotted line runs off the right edge and down the page, where it
 // becomes the road with the city stops (drawn by src/main.js as you scroll).
 //
@@ -8,12 +8,15 @@
 //
 // Three layouts, chosen by CSS: "w" (1100px and up), "d" (640 to 1099px), "m" (phones).
 const LAYOUT = {
-  w: { W: 1100, H: 250, n: 190, ball: { cx: 470, cy: 118, r: 104 }, font: 13 },
-  d: { W: 700, H: 250, n: 150, ball: { cx: 330, cy: 118, r: 96 }, font: 12.5 },
-  m: { W: 340, H: 230, n: 96, ball: { cx: 182, cy: 106, r: 78 }, font: 12 },
+  w: { W: 1100, H: 250, n: 440, ball: { cx: 470, cy: 118, r: 110 }, font: 11.5 },
+  d: { W: 700, H: 250, n: 340, ball: { cx: 330, cy: 118, r: 102 }, font: 11 },
+  m: { W: 340, H: 230, n: 220, ball: { cx: 182, cy: 106, r: 84 }, font: 10.5 },
 };
-export const TILT = 0.38; // the cluster leans toward you a little (radians, around the x axis)
+export const TILT = 0.38;
+// the symbols: mostly 0s and 1s, with some brackets and operators, like raw data
+export const GLYPHS = "0101010101{}[]<>#%/=:+"; // the cluster leans toward you a little (radians, around the x axis)
 const r1 = (n) => Math.round(n * 10) / 10;
+const esc = (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c] || c;
 const r3 = (n) => Math.round(n * 1000) / 1000;
 
 // Catmull-Rom through points, as cubic Beziers. pre/post are phantom points that set the
@@ -51,10 +54,10 @@ export function renderThread() {
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const bits = Array.from({ length: L.n }, (_, i) => {
       const k = (i + 0.5) / L.n, phi = Math.acos(1 - 2 * k), th = Math.PI * (1 + Math.sqrt(5)) * i;
-      const rad = 0.45 + 0.55 * Math.cbrt(rnd());
+      const rad = 0.3 + 0.7 * Math.cbrt(rnd());
       const p = { x: rad * Math.sin(phi) * Math.cos(th), y: rad * Math.cos(phi), z: rad * Math.sin(phi) * Math.sin(th) };
       const q = place(p, B, 0), f = (q.z + 1) / 2;
-      return `<text class="bit" data-p="${r3(p.x)} ${r3(p.y)} ${r3(p.z)}" transform="translate(${r1(q.x)} ${r1(q.y)}) scale(${r3(0.7 + 0.45 * f)})" opacity="${r3(0.3 + 0.7 * f)}">${rnd() < 0.5 ? 0 : 1}</text>`;
+      return `<text class="bit" data-p="${r3(p.x)} ${r3(p.y)} ${r3(p.z)}" transform="translate(${r1(q.x)} ${r1(q.y)}) scale(${r3(0.7 + 0.45 * f)})" opacity="${r3(0.3 + 0.7 * f)}">${esc(GLYPHS[Math.floor(rnd() * GLYPHS.length)])}</text>`;
     }).join("");
 
     return `<svg class="thread__svg thread__svg--${v}" viewBox="0 0 ${W} ${H}" data-cx="${B.cx}" data-cy="${B.cy}" data-r="${B.r}" aria-hidden="true" focusable="false">

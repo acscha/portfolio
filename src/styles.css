@@ -521,3 +521,6 @@ img.card__corner { object-fit: contain; border: 0; }
 html.m-road .stop .post :is(.post__name, .post__logo, .post__badge) { opacity: 0; transition: opacity 0.5s ease 1.1s; }
 html.m-road .stop.is-reached .post :is(.post__name, .post__logo, .post__badge) { opacity: 1; }
 @media (min-width: 860px) { .sky--post { max-width: none; } }
+
+/* on narrow screens the line runs down the right margin past this text */
+@media (max-width: 859px) { .hero__aside { padding-right: 40px; } }

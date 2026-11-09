@@ -125,9 +125,32 @@
   const cl = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
   const io = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(2 - 2 * x, 3) / 2);
   const thread = { exit: null };
+  // The stretch of line below the hero draws itself after the hero animation ("winds down the
+  // page") and the page follows it to the road. linkF is how much of it is drawn (0 to 1).
+  let linkF = TH && !reduce.matches ? 0 : 1, wound = false, setLink = () => {};
+  function windDown() {
+    const road = document.getElementById("road"), bar = document.querySelector(".topbar");
+    const from = window.scrollY, to = Math.max(from, road.getBoundingClientRect().top + from - (bar ? bar.offsetHeight : 0) + 8);
+    const follow = from < 40 && to > from + 40; // only if the visitor has not scrolled yet
+    const D = follow ? Math.min(3.4, Math.max(2, (to - from) / 420)) : 0.6;
+    let t0 = 0, stop = false, id = 0;
+    const quit = () => { stop = true; };
+    const evs = ["wheel", "touchstart", "keydown", "mousedown"];
+    if (follow) evs.forEach((e) => window.addEventListener(e, quit, { passive: true, once: true }));
+    const tick = (now) => {
+      t0 ||= now;
+      const k = cl((now - t0) / 1000 / D), e = io(k);
+      linkF = Math.max(linkF, stop ? Math.min(1, linkF + 0.06) : e);
+      setLink(linkF);
+      if (follow && !stop) window.scrollTo(0, from + (to - from) * e);
+      if (linkF < 1) id = requestAnimationFrame(tick);
+      else evs.forEach((ev) => window.removeEventListener(ev, quit));
+    };
+    id = requestAnimationFrame(tick);
+  }
   if (TH) {
     const replay = TH.querySelector(".thread__replay");
-    const TILT = 0.38, T1 = 1.4, SPREAD = 0.9, FLY = 0.6; // TILT matches src/thread.mjs
+    const TILT = 0.38, T1 = 1.4, SPREAD = 0.9, FLY = 0.6, GLYPHS = "0101010101{}[]<>#%/=:+"; // match src/thread.mjs
     let v = null, run = 0, t0 = 0, bits = [], dots = [], L = 0, sc = 1, launched = false;
     // same maths as place() in src/thread.mjs
     const place = (p, B, a) => {
@@ -169,7 +192,7 @@
         if (!launched || t < b.go) {
           const q = place(b.p, v.B, spin), f = (q.z + 1) / 2;
           // now and then a digit flips (each at most once every 0.8s)
-          if (t - b.flip > 0.8 && Math.random() < 0.012) { b.flip = t; b.v = b.v === "0" ? "1" : "0"; b.el.textContent = b.v; }
+          if (t - b.flip > 0.8 && Math.random() < 0.01) { b.flip = t; b.el.textContent = GLYPHS[(Math.random() * GLYPHS.length) | 0]; }
           b.from = { x: q.x, y: q.y, k: 0.7 + 0.45 * f, o: 0.3 + 0.7 * f };
           return put(b, q.x, q.y, b.from.k, b.from.o);
         }
@@ -186,6 +209,7 @@
       TH.classList.add("is-done");
       if (v) { v.mask.style.strokeDashoffset = "0"; reset(); }
       replay.hidden = false;
+      if (!wound) { wound = true; windDown(); }
     };
     const step = (now) => { const t = (now - t0) / 1000; if (t >= T1 + SPREAD + FLY + 0.1) return done(); frame(t); run = requestAnimationFrame(step); };
     const play = () => {
@@ -278,7 +302,10 @@
     if (ex) {
       const ab = rel("about"), rs = rel("road");
       const X = (f, n) => (desktop ? W * f : sx + n);
-      pts.push({ x: ex.x - box.left, y: ex.y - box.top },
+      pts.push({ x: ex.x - box.left, y: ex.y - box.top });
+      // narrow screens: stay in the right margin past the hero text, then cross over to the left
+      if (!desktop) pts.push({ x: ex.x - box.left, y: rel("top").b - 30 });
+      pts.push(
         { x: X(0.4, 7), y: ab.t + 10 }, { x: X(0.36, -5), y: (ab.t + ab.b) / 2 }, { x: X(0.41, 6), y: ab.b - 10 },
         { x: X(0.86, -4), y: rs.t + 40 }, { x: X(0.84, 5), y: (rs.t + 40) / 2 - 20 });
     }
@@ -318,8 +345,15 @@
       layer.style.height = `${box.top - m.top + 2}px`;
       layer.replaceChildren();
       const lg = el("g", { transform: `translate(${box.left - m.left} ${box.top - m.top})` }, layer);
-      el("path", { d: dLink, class: "r-halo" }, lg);
-      const link = el("path", { d: dLink, class: "r-line" }, lg);
+      const lm = el("mask", { id: "link-reveal", maskUnits: "userSpaceOnUse", x: -2000, y: -4000, width: 8000, height: 12000 }, el("defs", {}, lg));
+      const mp = el("path", { d: dLink, stroke: "#fff", "stroke-width": 24, fill: "none" }, lm);
+      const shown = el("g", { mask: "url(#link-reveal)" }, lg);
+      el("path", { d: dLink, class: "r-halo" }, shown);
+      const link = el("path", { d: dLink, class: "r-line" }, shown);
+      const ml = link.getTotalLength();
+      mp.style.strokeDasharray = `${ml} ${ml}`;
+      setLink = (f) => (mp.style.strokeDashoffset = String(ml * (1 - f)));
+      setLink(linkF);
       link.style.strokeDashoffset = String(ex.len % 9); // the dots keep their 9px rhythm across the join
       linkLen = link.getTotalLength();
     }
