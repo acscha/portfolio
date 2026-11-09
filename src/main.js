@@ -326,7 +326,6 @@
   const vroad = document.querySelector(".vroad");
   if (vroad) {
     const NSV = "http://www.w3.org/2000/svg";
-    const src = vroad.querySelector("path");
     let steps = [], vp = 0, layer = null;
     const shoe = (g, x, y, deg, k, cls) => {
       const fp = document.createElementNS(NSV, "g");
@@ -343,10 +342,13 @@
     const lay = () => {
       const W = vroad.clientWidth, H = vroad.clientHeight;
       if (!W || !H) return;
-      const vb = src.ownerSVGElement.viewBox.baseVal, sx = W / vb.width, sy = H / vb.height;
-      // the route in screen pixels, sampled once
-      const L = src.getTotalLength(), pts = [];
-      for (let s = 0; s <= L; s += 3) { const q = src.getPointAtLength(s); pts.push({ x: q.x * sx, y: q.y * sy }); }
+      // the route, made at this screen size: from under the projects (right) down to the village (left),
+      // swinging gently from side to side with wide, even bends
+      const pts = [], wide = W >= 700, A = wide ? Math.min(150, W * 0.11) : W * 0.16;
+      for (let k = 0; k <= 400; k++) {
+        const t = k / 400;
+        pts.push({ x: W * (0.72 - 0.6 * t) + A * Math.sin(t * (wide ? 3 : 2.5) * Math.PI), y: H * t });
+      }
       const cum = [0];
       for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
       const len = cum[cum.length - 1];
@@ -358,29 +360,46 @@
       vroad.appendChild(layer);
       steps = [];
       const desk = W >= 700;
-      const walk = (gap, side, k, cls, offset, start) => {
+      // a footprint every `gap` px; `off(d)` is how far to the side of the path it walks at distance d
+      const walk = (gap, k, cls, off, start) => {
         for (let d = start, n = 0; d <= len - 4; d += gap, n++) {
           const { p, ang } = at(d), foot = n % 2 ? 1 : -1;
-          // offset to one side of the path (the toddler walks beside), then left/right feet
-          const nx = -Math.sin(ang), ny = Math.cos(ang), o = offset + foot * (k > 1 ? 4.5 : 2.8);
-          const fp = shoe(layer, p.x + nx * o, p.y + ny * o, (ang * 180) / Math.PI + foot * 7, k, cls);
-          steps.push({ el: fp, f: p.y / H });
+          const nx = -Math.sin(ang), ny = Math.cos(ang), o = off(d) + foot * (k > 1 ? 4.5 : 2.6);
+          const fp = shoe(layer, p.x + nx * o, p.y + ny * o, (ang * 180) / Math.PI + foot * 8, k, cls);
+          steps.push({ el: fp, d });
         }
       };
-      walk(desk ? 24 : 20, 0, desk ? 1.25 : 1.05, "v-print--big", desk ? -6 : -5, 6);   // me
-      walk(desk ? 14 : 12, 0, desk ? 0.68 : 0.6, "v-print--small", desk ? 12 : 10, 10); // my toddler, smaller and quicker steps
-      paintV();
+      // me: a steady stride, a little sway
+      walk(desk ? 34 : 28, desk ? 1.25 : 1.05, "v-print--big", (d) => -7 + 1.5 * Math.sin(d / 90), 8);
+      // my toddler: short quick steps, drifting off to the side and back in, now and then close by
+      walk(desk ? 19 : 16, desk ? 0.72 : 0.62, "v-print--small", (d) => (desk ? 13 : 11) + (desk ? 8 : 5) * Math.sin(d / 75 + 1) + 3 * Math.sin(d / 31), 14);
+      steps.sort((a, b) => a.d - b.d);
+      walkLen = len;
+      if (done || reduce.matches) steps.forEach((s) => s.el.classList.add("is-on", "is-still"));
     };
-    const paintV = () => steps.forEach((s) => (vp >= s.f || reduce.matches) && s.el.classList.add("is-on"));
-    const vr = () => {
-      const r = vroad.getBoundingClientRect();
-      vp = Math.max(vp, Math.min(1, (window.innerHeight * 0.85 - r.top) / r.height));
-      paintV();
+    // once the path is in view, the two of us walk it: steps land in order over a few seconds
+    let walkLen = 1, done = false, started = false;
+    const go = () => {
+      if (started || reduce.matches) return;
+      started = true;
+      const T = Math.min(7, Math.max(4.5, walkLen / 220)); // seconds for the whole walk
+      let t0 = 0, i = 0;
+      const tick = (now) => {
+        t0 ||= now;
+        const reach = ((now - t0) / 1000 / T) * walkLen;
+        while (i < steps.length && steps[i].d <= reach) steps[i++].el.classList.add("is-on");
+        if (i < steps.length) requestAnimationFrame(tick); else done = true;
+      };
+      requestAnimationFrame(tick);
     };
-    window.addEventListener("scroll", vr, { passive: true });
-    if ("ResizeObserver" in window) new ResizeObserver(() => { lay(); vr(); }).observe(vroad);
-    lay(); vr();
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) { io.disconnect(); go(); } }, { threshold: 0.35 });
+      io.observe(vroad);
+    } else go();
+    if ("ResizeObserver" in window) new ResizeObserver(() => { if (!started || done) lay(); }).observe(vroad);
+    lay();
   }
+
 
   // ---------- the road ----------
   const survey = document.querySelector(".survey");

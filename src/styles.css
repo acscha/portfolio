@@ -605,5 +605,5 @@ html.m-road .road__svg .r-print.is-on ellipse { animation: step 0.35s cubic-bezi
 @media (prefers-reduced-motion: no-preference) {
   .v-print { opacity: 0; transition: opacity 0.25s ease; }
   .v-print.is-on { opacity: 1; }
-  .v-print.is-on ellipse { animation: step 0.35s cubic-bezier(.3,1.5,.5,1) both; }
+  .v-print.is-on:not(.is-still) ellipse { animation: step 0.4s cubic-bezier(.3,1.5,.5,1) both; }
 }
