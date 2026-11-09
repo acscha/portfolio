@@ -700,7 +700,7 @@
   function tick(now) {
     const dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0.016;
     lastT = now;
-    const gap = drawn - shown, max = (450 * dt) / Math.max(1, length);
+    const gap = drawn - shown, max = (800 * dt) / Math.max(1, length);
     shown = Math.abs(gap) < 0.0005 ? drawn : shown + Math.sign(gap) * Math.min(Math.abs(gap) * 0.12, max);
     paint();
     if (shown === drawn) { loop = 0; lastT = 0; } else loop = requestAnimationFrame(tick);
@@ -717,6 +717,12 @@
     drawn = Math.max(drawn, Math.min(1, f));
     if (!loop) loop = requestAnimationFrame(tick);
   }
+
+  // each city draws itself in as soon as it comes into view, whether or not the road has got there yet
+  if ("IntersectionObserver" in window) {
+    const seen = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("is-reached"); seen.unobserve(e.target); } }), { rootMargin: "0px 0px -12% 0px" });
+    survey.querySelectorAll(".stop").forEach((st) => seen.observe(st));
+  } else survey.querySelectorAll(".stop").forEach((st) => st.classList.add("is-reached"));
 
   const schedule = (fn) => { let id = 0; return () => { cancelAnimationFrame(id); id = requestAnimationFrame(fn); }; };
   window.addEventListener("scroll", schedule(update), { passive: true });
