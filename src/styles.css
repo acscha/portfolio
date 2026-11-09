@@ -591,8 +591,19 @@ html.m-road .road__svg .r-print.is-on ellipse { animation: step 0.35s cubic-bezi
 .vroad svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .vroad path { fill: none; stroke: var(--burgundy); stroke-width: 3; stroke-dasharray: 0.01 9; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 /* it draws itself in as you scroll (main.js sets --p from 0 to 1) */
-html.m-road .vroad svg { clip-path: inset(0 0 calc(100% - var(--p, 0) * 100%) 0); }
 @media (max-width: 859px) { .vroad { height: 260px; margin-bottom: -20px; } }
 .writing__village { max-width: 380px; margin: 0 0 6px -4px; }
 .writing__village .sky { max-width: none; }
 .writing__village .sky path, .writing__village .sky circle { stroke-width: 0.7; }
+
+/* footprints on the village road: mine, and my toddler's beside them */
+.vroad svg:first-child { visibility: hidden; } /* the route only guides the steps */
+.vroad__prints { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.v-print { fill: var(--burgundy); }
+.v-print--small { fill-opacity: 0.8; }
+.v-print ellipse { transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .v-print { opacity: 0; transition: opacity 0.25s ease; }
+  .v-print.is-on { opacity: 1; }
+  .v-print.is-on ellipse { animation: step 0.35s cubic-bezier(.3,1.5,.5,1) both; }
+}

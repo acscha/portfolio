@@ -321,17 +321,65 @@
     return { len, at };
   }
 
-  // ---------- the village road: draws in as it scrolls into view ----------
+  // ---------- the village road: two sets of footprints, a grown-up's and a toddler's ----------
+  // They walk down from the projects to the village, landing step by step as it scrolls into view.
   const vroad = document.querySelector(".vroad");
-  if (vroad && !reduce.matches) {
-    let vp = 0;
+  if (vroad) {
+    const NSV = "http://www.w3.org/2000/svg";
+    const src = vroad.querySelector("path");
+    let steps = [], vp = 0, layer = null;
+    const shoe = (g, x, y, deg, k, cls) => {
+      const fp = document.createElementNS(NSV, "g");
+      fp.setAttribute("class", `v-print ${cls}`);
+      fp.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${deg.toFixed(1)}) scale(${k})`);
+      [[2.6, 0, 4.3, 2.3], [-4.6, 0, 2, 1.8]].forEach(([cx, cy, rx, ry]) => {
+        const e = document.createElementNS(NSV, "ellipse");
+        e.setAttribute("cx", cx); e.setAttribute("cy", cy); e.setAttribute("rx", rx); e.setAttribute("ry", ry);
+        fp.appendChild(e);
+      });
+      g.appendChild(fp);
+      return fp;
+    };
+    const lay = () => {
+      const W = vroad.clientWidth, H = vroad.clientHeight;
+      if (!W || !H) return;
+      const vb = src.ownerSVGElement.viewBox.baseVal, sx = W / vb.width, sy = H / vb.height;
+      // the route in screen pixels, sampled once
+      const L = src.getTotalLength(), pts = [];
+      for (let s = 0; s <= L; s += 3) { const q = src.getPointAtLength(s); pts.push({ x: q.x * sx, y: q.y * sy }); }
+      const cum = [0];
+      for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+      const len = cum[cum.length - 1];
+      const at = (d) => { let i = 1; while (i < cum.length - 1 && cum[i] < d) i++; const a = pts[i - 1], b = pts[i]; return { p: a, ang: Math.atan2(b.y - a.y, b.x - a.x) }; };
+      if (layer) layer.remove();
+      layer = document.createElementNS(NSV, "svg");
+      layer.setAttribute("class", "vroad__prints");
+      layer.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      vroad.appendChild(layer);
+      steps = [];
+      const desk = W >= 700;
+      const walk = (gap, side, k, cls, offset, start) => {
+        for (let d = start, n = 0; d <= len - 4; d += gap, n++) {
+          const { p, ang } = at(d), foot = n % 2 ? 1 : -1;
+          // offset to one side of the path (the toddler walks beside), then left/right feet
+          const nx = -Math.sin(ang), ny = Math.cos(ang), o = offset + foot * (k > 1 ? 4.5 : 2.8);
+          const fp = shoe(layer, p.x + nx * o, p.y + ny * o, (ang * 180) / Math.PI + foot * 7, k, cls);
+          steps.push({ el: fp, f: p.y / H });
+        }
+      };
+      walk(desk ? 24 : 20, 0, desk ? 1.25 : 1.05, "v-print--big", desk ? -6 : -5, 6);   // me
+      walk(desk ? 14 : 12, 0, desk ? 0.68 : 0.6, "v-print--small", desk ? 12 : 10, 10); // my toddler, smaller and quicker steps
+      paintV();
+    };
+    const paintV = () => steps.forEach((s) => (vp >= s.f || reduce.matches) && s.el.classList.add("is-on"));
     const vr = () => {
       const r = vroad.getBoundingClientRect();
       vp = Math.max(vp, Math.min(1, (window.innerHeight * 0.85 - r.top) / r.height));
-      vroad.style.setProperty("--p", vp.toFixed(3));
+      paintV();
     };
     window.addEventListener("scroll", vr, { passive: true });
-    vr();
+    if ("ResizeObserver" in window) new ResizeObserver(() => { lay(); vr(); }).observe(vroad);
+    lay(); vr();
   }
 
   // ---------- the road ----------
