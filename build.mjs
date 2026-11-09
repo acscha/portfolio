@@ -96,7 +96,7 @@ function art(name) {
 function artSlot(name, label, cls, prefix) {
   const file = art(name);
   if (file) return `<img class="art ${cls}" src="${prefix}${file}" alt="" loading="lazy" decoding="async">`;
-  return `<div class="art-slot ${cls}" aria-hidden="true"><span>${esc(label)}</span><code>assets/art/${name}.png</code></div>`;
+  return ""; // no drawing yet: leave the space empty rather than show a box (assets/art/README.md lists the names)
 }
 
 // ---------- road data ----------
@@ -348,7 +348,7 @@ function renderRoad(prefix) {
 
 // ---------- projects ----------
 const projectsDir = path.join(ROOT, "content/projects");
-const projects = fs
+const allProjects = fs
   .readdirSync(projectsDir)
   .filter((f) => f.endsWith(".md"))
   .sort()
@@ -371,13 +371,23 @@ const projects = fs
     };
   });
 
+// A project whose name is still a placeholder is a draft: it is left off the site until it has a name.
+const projects = allProjects.filter((p) => !isPh(p.title));
+allProjects.filter((p) => isPh(p.title)).forEach((p) => warnings.push(`Project "${p.slug}" is hidden until it has a title (content/projects).`));
+
 function linkOrPh(p, cls = "") {
   if (isPh(p.link)) return `<span class="${cls}">${ph(p.link || "[ADD LINK]")}</span>`;
   return `<a class="${cls}" href="${esc(p.link)}" rel="noopener">Open the project <span aria-hidden="true">↗</span></a>`;
 }
 function screenshot(p, prefix, cls) {
   if (p.screenshot) return `<img class="${cls}" src="${prefix}${esc(p.screenshot)}" alt="Screenshot of ${esc(p.title)}" loading="lazy" decoding="async">`;
-  return `<div class="${cls} shot-slot" aria-hidden="true"><span class="mono">screenshot</span><mark class="ph">[ADD SCREENSHOT]</mark></div>`;
+  const n = String(projects.indexOf(p) + 1).padStart(2, "0");
+  const clean = (xs) => xs.filter((x) => !isPh(x));
+  const ins = clean(p.flowIn), outs = clean(p.flowOut);
+  return `<div class="${cls} plate" aria-hidden="true">
+      <span class="plate__fig mono">fig. ${n}</span>
+      <span class="plate__flow mono">${ins.length && outs.length ? `<span>${ins.map(esc).join("<br>")}</span><span class="plate__arrow">→</span><span>${outs.map(esc).join("<br>")}</span>` : ""}</span>
+    </div>`;
 }
 
 function renderProjects(prefix) {
@@ -402,7 +412,7 @@ function renderProjects(prefix) {
         <p class="eyebrow hand">Things I've made</p>
         <h2 id="projects-title">Things I've built</h2>
       </header>
-      <ul class="cards">${cards}</ul>
+      <ul class="cards${projects.length === 1 ? " cards--one" : ""}">${cards}</ul>
     </div>
   </section>`;
 }
@@ -500,7 +510,7 @@ const HAND_TEXT = [...new Set([
 ].join(""))].sort().join("");
 const absBase = !isPh(site.siteUrl) ? site.siteUrl.replace(/\/$/, "") : (process.env.URL || "").replace(/\/$/, "");
 if (!absBase) warnings.push("siteUrl is a placeholder, so og:image is relative. LinkedIn needs an absolute URL: set siteUrl in content/site.json.");
-const titleBase = `${site.name} · Product Manager, Data and AI`;
+const titleBase = `${site.fullName} · Principal Product Manager, Data and AI`;
 
 // linked = the road itself runs through this gap (drawn by main.js), so no dotted trail
 const trail = (prefix, flip = false, linked = false) => `<div class="trail${flip ? " trail--flip" : ""}${linked ? " trail--linked" : ""}" aria-hidden="true">
@@ -532,9 +542,8 @@ ${canon ? `<meta property="og:url" content="${esc(canon)}">` : ""}
 <link rel="icon" href="${prefix}assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sacramento&display=swap&text=${encodeURIComponent(HAND_TEXT)}">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&display=swap&text=${encodeURIComponent([...new Set(site.fullName)].join(""))}">
 <link rel="stylesheet" href="${prefix}styles.css">
 <script type="application/ld+json">${JSON.stringify({
     "@context": "https://schema.org",
@@ -655,10 +664,10 @@ function renderProjectPage(p) {
       <div><dt class="mono">link</dt><dd>${linkOrPh(p)}</dd></div>
     </dl>
   </header>
-  ${screenshot(p, prefix, "case__shot")}
+  ${p.screenshot ? screenshot(p, prefix, "case__shot") : ""}
   ${flowSketch(p)}
   <div class="prose case__body">${markdown(p.body)}</div>
-  <nav class="case__next" aria-label="Next project"><a href="${prefix}projects/${next.slug}/">Next: ${ph(next.title)} →</a></nav>
+  ${next !== p ? `<nav class="case__next" aria-label="Next project"><a href="${prefix}projects/${next.slug}/">Next: ${ph(next.title)} →</a></nav>` : ""}
 </article>`;
   return shell({
     title: `${isPh(p.title) ? "Project" : p.title} · ${site.name}`,

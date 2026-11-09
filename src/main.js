@@ -183,10 +183,29 @@
       const c = Math.cos(a), s = Math.sin(a), x = p.x * c + p.z * s, z0 = -p.x * s + p.z * c;
       return { x: B.cx + B.r * x, y: B.cy + B.r * (p.y * Math.cos(TILT) - z0 * Math.sin(TILT)), z: p.y * Math.sin(TILT) + z0 * Math.cos(TILT) };
     };
-    const put = (b, x, y, k, o) => { b.el.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${k.toFixed(3)})`); b.el.setAttribute("opacity", o.toFixed(3)); };
+    // While it plays, the moving symbols are painted on a canvas laid over the drawing: one cheap
+    // paint per frame instead of hundreds of SVG updates (which was slow on phones). The SVG keeps
+    // the still cluster for visitors without animation.
+    let cv = null, ctx = null, dpr = 1, font = 12, ink = "#7D1D1A";
+    const placeCanvas = () => {
+      if (!v) return;
+      if (!cv) { cv = document.createElement("canvas"); cv.className = "bits-canvas"; cv.setAttribute("aria-hidden", "true"); TH.appendChild(cv); ctx = cv.getContext("2d"); }
+      const a = v.getBoundingClientRect(), t = TH.getBoundingClientRect();
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      Object.assign(cv.style, { left: `${a.left - t.left}px`, top: `${a.top - t.top}px`, width: `${a.width}px`, height: `${a.height}px` });
+      cv.width = Math.round(a.width * dpr); cv.height = Math.round(a.height * dpr);
+      font = parseFloat(getComputedStyle(v.querySelector(".bits")).fontSize) || 12;
+      ink = getComputedStyle(document.documentElement).getPropertyValue("--burgundy").trim() || ink;
+    };
+    const begin = () => { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.fillStyle = ink; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `${font}px "IBM Plex Mono", ui-monospace, monospace`; };
+    const put = (b, x, y, k, o) => { if (o <= 0.01) return; const m = dpr * sc; ctx.globalAlpha = o; ctx.setTransform(m * k, 0, 0, m * k, m * x, m * y); ctx.fillText(b.ch, 0, 0); };
     const measure = () => {
+      const was = v;
       v = [...TH.querySelectorAll("svg")].find((x) => x.getClientRects().length);
       if (!v) return;
+      const w = v.getBoundingClientRect().width;
+      if (v === was && v.measuredAt === w) return; // same drawing at the same size: nothing to redo
+      v.measuredAt = w;
       sc = v.getBoundingClientRect().width / v.viewBox.baseVal.width || 1;
       const q = (c) => v.querySelector(c);
       v.road = q(".thread__road"); v.mask = q(".thread__mask");
@@ -197,7 +216,7 @@
       dots = [];
       for (let s = 0; s <= L; s += gap) dots.push(v.road.getPointAtLength(s));
       v.B = { cx: +v.dataset.cx, cy: +v.dataset.cy, r: +v.dataset.r };
-      bits = [...v.querySelectorAll(".bit")].map((el) => { const [x, y, z] = el.dataset.p.split(" ").map(Number); return { el, p: { x, y, z }, v: el.textContent, flip: 0 }; });
+      bits = [...v.querySelectorAll(".bit")].map((el) => { const [x, y, z] = el.dataset.p.split(" ").map(Number); return { el, p: { x, y, z }, ch: el.textContent, flip: 0 }; });
     };
     // where the hero line leaves the drawing, and its length on screen, for the road below
     thread.exit = () => {
@@ -207,6 +226,7 @@
       return { x: m.a * p.x + m.c * p.y + m.e, y: m.b * p.x + m.d * p.y + m.f, len: L * sc };
     };
     const frame = (t) => {
+      begin();
       const spin = 1.7 * t * t / (t + 0.6); // eases up to speed
       if (t >= T1 && !launched) {
         // hand out the dots: left-most digits take the left-most dots
@@ -218,7 +238,7 @@
         if (!launched || t < b.go) {
           const q = place(b.p, v.B, spin), f = (q.z + 1) / 2;
           // now and then a digit flips (each at most once every 0.8s)
-          if (t - b.flip > 0.8 && Math.random() < 0.01) { b.flip = t; b.el.textContent = GLYPHS[(Math.random() * GLYPHS.length) | 0]; }
+          if (t - b.flip > 0.8 && Math.random() < 0.01) { b.flip = t; b.ch = GLYPHS[(Math.random() * GLYPHS.length) | 0]; }
           b.from = { x: q.x, y: q.y, k: 0.7 + 0.45 * f, o: 0.3 + 0.7 * f };
           return put(b, q.x, q.y, b.from.k, b.from.o);
         }
@@ -239,12 +259,12 @@
       navword.classList.remove("is-go"); void navword.getBoundingClientRect(); navword.classList.add("is-go");
     };
     setTimeout(goNav, 2500);
-    const reset = () => bits.forEach((b) => { const q = place(b.p, v.B, 0), f = (q.z + 1) / 2; put(b, q.x, q.y, 0.7 + 0.45 * f, 0.3 + 0.7 * f); });
     const done = () => {
       run = 0;
       TH.classList.remove("is-live");
       TH.classList.add("is-done");
-      if (v) { v.mask.style.strokeDashoffset = "0"; reset(); }
+      if (v) v.mask.style.strokeDashoffset = "0";
+      if (ctx) ctx.clearRect(0, 0, cv.width, cv.height);
       replay.hidden = false;
       windDown();
     };
@@ -254,6 +274,7 @@
       measure();
       if (!v) return;
       launched = false;
+      placeCanvas();
       v.mask.style.strokeDasharray = `${L} ${L}`;
       v.mask.style.strokeDashoffset = String(L);
       TH.classList.remove("is-done", "is-idle");
@@ -273,6 +294,31 @@
         ob.observe(TH);
       });
     }
+  }
+
+  // A measuring tape for a list of cubic Bezier segments: samples them once, then answers
+  // "where is the point s px along?" by lookup. (The browser's getPointAtLength is far slower
+  // on a long winding path, and it froze phones for seconds when called thousands of times.)
+  function track(segs) {
+    const pts = [], cum = [];
+    let len = 0, prev = null;
+    segs.forEach(([a, b, c, e]) => {
+      for (let k = prev ? 1 : 0; k <= 24; k++) {
+        const t = k / 24, u = 1 - t;
+        const q = { x: u * u * u * a.x + 3 * u * u * t * b.x + 3 * u * t * t * c.x + t * t * t * e.x, y: u * u * u * a.y + 3 * u * u * t * b.y + 3 * u * t * t * c.y + t * t * t * e.y };
+        if (prev) len += Math.hypot(q.x - prev.x, q.y - prev.y);
+        pts.push(q); cum.push(len); prev = q;
+      }
+    });
+    const at = (s) => {
+      if (!pts.length) return { x: 0, y: 0 };
+      s = Math.max(0, Math.min(len, s));
+      let lo = 0, hi = cum.length - 1;
+      while (lo < hi - 1) { const m = (lo + hi) >> 1; if (cum[m] <= s) lo = m; else hi = m; }
+      const f = (s - cum[lo]) / (cum[hi] - cum[lo] || 1), a = pts[lo], b = pts[hi];
+      return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
+    };
+    return { len, at };
   }
 
   // ---------- the road ----------
@@ -393,10 +439,13 @@
         return [b1, b2];
       };
       const [x1, x2] = c("x"), [y1, y2] = c("y");
+      (i < seam ? segLink : segRoad).push([p1, { x: x1, y: y1 }, { x: x2, y: y2 }, p2]);
       return ` C ${f(x1)} ${f(y1)}, ${f(x2)} ${f(y2)}, ${f(p2.x)} ${f(p2.y)}`;
     };
+    const segLink = [], segRoad = [];
     let dLink = `M ${pts[0].x} ${pts[0].y}`, d = `M ${pts[seam].x} ${pts[seam].y}`;
     for (let i = 0; i < pts.length - 1; i++) i < seam ? (dLink += seg(i)) : (d += seg(i));
+    const tLink = track(segLink), tRoad = track(segRoad);
 
     // the stretch above the map lives in its own layer behind the page content
     let linkPx = 0; // this stretch's length, to keep the dot rhythm going into the map
@@ -408,10 +457,9 @@
       layer.replaceChildren();
       const lg = el("g", { transform: `translate(${box.left - m.left} ${box.top - m.top})` }, layer);
       // the route, measured once: a dot every 9px (the plane's contrail is drawn from these)
-      const link = el("path", { d: dLink, fill: "none", stroke: "none" }, lg);
-      const ml = (linkLen = link.getTotalLength());
+      const ml = (linkLen = tLink.len);
       const pts9 = [];
-      for (let s = 0; s <= ml; s += 9) pts9.push(link.getPointAtLength(s));
+      for (let s = 0; s <= ml; s += 9) pts9.push(tLink.at(s));
       // the contrail: a short chain of dots behind the plane, fading out further back
       const TRAIL = desktop ? 340 : 230, K = Math.ceil(TRAIL / 9) + 1;
       const trail = Array.from({ length: K }, () => el("circle", { class: "r-dot", r: 1.6, cx: -99, cy: -99 }, lg));
@@ -426,7 +474,7 @@
           c.setAttribute("cx", q.x.toFixed(1)); c.setAttribute("cy", q.y.toFixed(1));
           c.setAttribute("opacity", Math.max(0, 1 - (s0 - i * 9) / TRAIL).toFixed(2));
         });
-        const p = link.getPointAtLength(s0), q = link.getPointAtLength(Math.min(ml, s0 + 2));
+        const p = tLink.at(s0), q = tLink.at(s0 + 2);
         plane.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${((Math.atan2(q.y - p.y, q.x - p.x) * 180) / Math.PI).toFixed(1)}) scale(${desktop ? 1.7 : 1.4})`);
         plane.style.opacity = flyingNow(f) ? "1" : "0";
         return top + p.y; // the plane's position on the page
@@ -451,11 +499,11 @@
     center.style.strokeDashoffset = String(((ex ? ex.len : 0) + linkPx) % 9);
 
     // tick marks along the road, like a surveyor's chain
-    length = center.getTotalLength();
+    length = tRoad.len;
     const step = desktop ? 54 : 44;
     const ticks = el("g", {}, g);
     for (let s = step; s < length; s += step) {
-      const p = center.getPointAtLength(s), q = center.getPointAtLength(Math.min(length, s + 1));
+      const p = tRoad.at(s), q = tRoad.at(s + 1);
       const ang = Math.atan2(q.y - p.y, q.x - p.x);
       const nx = -Math.sin(ang), ny = Math.cos(ang);
       const off = 6, len = (s / step) % 5 === 0 ? 7 : 4;
@@ -465,7 +513,7 @@
     // a couple of small marks beside the road
     const marks = desktop ? [[0.36, "olive"], [0.72, "lavender"]] : [];
     marks.forEach(([f, kind]) => {
-      const p = center.getPointAtLength(length * f);
+      const p = tRoad.at(length * f);
       const side = desktop ? (p.x > W / 2 ? 1 : -1) : 1;
       const x = p.x + side * (desktop ? 34 : 18), y = p.y + 8;
       const src = survey.dataset[kind];
@@ -479,7 +527,7 @@
 
     // how far down the page the road has got by each 8px of its length
     depth = [];
-    for (let s = 0, m = -Infinity; s <= length; s += 8) { m = Math.max(m, center.getPointAtLength(s).y); depth.push(m); }
+    for (let s = 0, m = -Infinity; s <= length; s += 8) { m = Math.max(m, tRoad.at(s).y); depth.push(m); }
 
     // where along the road each stop sits, so it can light up as the road reaches it
     const stopEls = [...survey.querySelectorAll(".stop")];
@@ -487,7 +535,7 @@
     pinAt = pins.map((p) => {
       let best = s0, bd = Infinity;
       for (let s = s0; s <= length; s += 3) {
-        const q = center.getPointAtLength(s), dd = (q.x - p.x) ** 2 + (q.y - p.y) ** 2;
+        const q = tRoad.at(s), dd = (q.x - p.x) ** 2 + (q.y - p.y) ** 2;
         if (dd < bd) { bd = dd; best = s; }
         if (dd > bd + 4e4) break;
       }
@@ -507,7 +555,7 @@
       erase.style.strokeDasharray = `0 ${a} ${b - a} ${length}`;
       const gap = desktop ? 22 : 18, k = desktop ? 1.25 : 1;
       for (let s = a, n = 0; s <= b; s += gap, n++) {
-        const p = center.getPointAtLength(s), q = center.getPointAtLength(Math.min(length, s + 1));
+        const p = tRoad.at(s), q = tRoad.at(s + 1);
         const ang = Math.atan2(q.y - p.y, q.x - p.x), side = n % 2 ? 1 : -1;
         const x = p.x - Math.sin(ang) * side * 4.5, y = p.y + Math.cos(ang) * side * 4.5;
         const deg = (ang * 180) / Math.PI + side * 7;
@@ -525,7 +573,7 @@
       el("circle", { class: "r-traveler", r: desktop ? 6 : 5 }, traveler);
       el("circle", { class: "r-traveler-dot", r: 2 }, traveler);
     }
-    roadPath = center;
+    roadPath = tRoad;
     mask.style.strokeDasharray = `${length} ${length}`;
     shown = Math.min(shown, drawn);
     paint();
@@ -541,7 +589,7 @@
     pinAt.forEach(({ f, el }) => el && el.classList.toggle("is-reached", shown >= f - 0.004 || el.classList.contains("is-reached")));
     prints.forEach((p) => shown >= p.f && p.el.classList.add("is-on")); // each step lands as the road reaches it
     if (traveler && roadPath) {
-      const p = roadPath.getPointAtLength(Math.max(0, length * shown));
+      const p = roadPath.at(length * shown);
       traveler.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
       traveler.style.opacity = shown > 0.002 && shown < 0.999 ? "1" : "0";
     }
