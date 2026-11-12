@@ -612,12 +612,11 @@ ${canon ? `<link rel="canonical" href="${esc(canon)}">` : ""}
 <meta property="og:image:height" content="630">
 ${canon ? `<meta property="og:url" content="${esc(canon)}">` : ""}
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#f8f5ef">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="${prefix}assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sacramento&display=swap&text=${encodeURIComponent(HAND_TEXT)}">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="${prefix}styles.css">
 <script type="application/ld+json">${JSON.stringify({
     "@context": "https://schema.org",
@@ -662,7 +661,8 @@ function taglineHtml(t) {
   if (!m) return esc(t);
   const jitter = [[-6, -9, -14], [5, 7, 12], [-4, 10, -9], [7, -8, 16], [-7, 5, -12], [4, -10, 10], [-5, 8, -16], [6, -6, 9]];
   const letters = [...m[2]].map((c, i) => { const [x, y, r] = jitter[i % jitter.length]; return `<span style="--i:${i};--x:${x}px;--y:${y}px;--r:${r}deg">${esc(c)}</span>`; }).join("");
-  return `${esc(m[1])}<span class="navword"><span class="visually-hidden">${esc(m[2])}</span><span class="navword__letters" aria-hidden="true">${letters}</span><svg class="navword__route" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M1 7 C 22 3, 46 11, 70 6 S 90 4, 94 6"/><path class="navword__head" d="M89 2.5 L95.5 6 L89 9.5"/></svg></span>${esc(m[3])}`;
+  const lead = esc(m[1]).replace(/messy data/i, '<span class="hl">$&</span>');
+  return `${lead}<span class="navword"><span class="visually-hidden">${esc(m[2])}</span><span class="navword__letters" aria-hidden="true">${letters}</span><svg class="navword__route" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M1 7 C 22 3, 46 11, 70 6 S 90 4, 94 6"/><path class="navword__head" d="M89 2.5 L95.5 6 L89 9.5"/></svg></span>${esc(m[3])}`;
 }
 
 function renderHome(feed) {

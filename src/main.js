@@ -846,6 +846,18 @@
     survey.querySelectorAll(".stop .sky").forEach((sk) => seen.observe(sk));
   } else survey.querySelectorAll(".stop").forEach((st) => st.classList.add("is-reached", "has-road"));
 
+  // Belt and braces: the observer above can miss a city when the page is moved by script (the
+  // plane's auto-scroll), so on every scroll also check each unreached sketch's position directly.
+  const reachCheck = () => {
+    const line = window.innerHeight * 0.75;
+    survey.querySelectorAll(".stop:not(.is-reached) .sky").forEach((sk) => {
+      const r = sk.getBoundingClientRect();
+      if (r.height && r.top < line && r.bottom > 0) sk.closest(".stop").classList.add("is-reached");
+    });
+  };
+  window.addEventListener("scroll", reachCheck, { passive: true });
+  document.addEventListener("plane:landed", reachCheck);
+
   const schedule = (fn) => { let id = 0; return () => { cancelAnimationFrame(id); id = requestAnimationFrame(fn); }; };
   window.addEventListener("scroll", schedule(update), { passive: true });
   if ("ResizeObserver" in window) { const ro = new ResizeObserver(schedule(drawRoad)); ro.observe(survey); ro.observe(document.getElementById("main")); }
