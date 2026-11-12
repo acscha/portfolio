@@ -184,10 +184,10 @@
   if (TH) {
     const replay = TH.querySelector(".thread__replay");
     const TILT = 0.38, GLYPHS = "0101010101{}[]<>#%/=:+"; // match src/thread.mjs
-    // The sequence (seconds): a 3D ball of data spins; the symbols wind themselves into a ball of
-    // yarn; two hands take the loose ends and pull it out into one thread; the hands let go and
-    // the thread becomes the dotted line (which then reels in as the plane takes off).
-    const T1 = 2.4, T2 = T1 + 1.6, T3 = T2 + 0.4, T4 = T3 + 0.9, T5 = T4 + 2.4, T6 = T5 + 1.0;
+    // The sequence (seconds): a turning ball of tangled thread with the data strung along it; two
+    // hands take the loose ends and pull it out straight; a single file of 0s and 1s dances along
+    // the thread; the digits settle into the dots of the dotted line (which the plane then follows).
+    const T3 = 2.2, T4 = 3.1, T5 = 5.7, TD = 6.7, T6 = 7.9;
     const NY = 900; // points along the yarn
     let v = null, run = 0, t0 = 0, bits = [], L = 0, sc = 1, yarn = [], line = [];
     // turn a point of the unit ball by the spin angle, then lean it toward the viewer
@@ -250,7 +250,13 @@
       v.B = { cx: +v.dataset.cx, cy: +v.dataset.cy, r: +v.dataset.r };
       bits = [...v.querySelectorAll(".bit")].map((el) => { const [x, y, z] = el.dataset.p.split(" ").map(Number); return { el, p: { x, y, z }, ch: el.textContent, flip: 0 }; });
       // each symbol's place on the yarn (spread evenly along it, in a shuffled order)
-      bits.forEach((b, j) => (b.at = Math.floor((((j * 7919) % bits.length) / bits.length) * (NY - 1))));
+      // each symbol sits on the thread, evenly spaced along it. Every few symbols one is a "keeper":
+      // those are the 0s and 1s left in single file once the thread is pulled straight (about one per 12px).
+      // (spaced for the straight thread between the two hands, which is shorter than the final line)
+      const W0 = v.viewBox.baseVal.width, reach0 = 126 * (W0 > 900 ? 1 : W0 < 500 ? 0.56 : 0.8);
+      const span = (Math.min(W0 - reach0, W0 * 0.93) - Math.max(reach0, W0 * 0.07)) * sc;
+      const every = Math.max(1, Math.ceil(bits.length / (span / 11)));
+      bits.forEach((b, j) => { b.at = Math.round((j / (bits.length - 1)) * (NY - 1)); b.keep = j % every === 0; if (b.keep) b.ch = j % (2 * every) ? "1" : "0"; });
     };
     // where the hero line leaves the drawing, and its length on screen, for the road below
     thread.exit = () => {
@@ -264,18 +270,15 @@
       begin();
       const B = v.B, W = v.viewBox.baseVal.width, m = dpr * sc, wide = W > 900, small = W < 500;
       const lerp = (a, b, k) => a + (b - a) * k;
-      // spin: up to speed, then slower once it is yarn
-      const s3 = (1.7 * T3 * T3) / (T3 + 0.6), spin = t < T3 ? (1.7 * t * t) / (t + 0.6) : s3 + 0.45 * (t - T3);
-      const wound = io(cl((t - T1) / (T2 - T1))), hin = io(cl((t - T3) / (T4 - T3))), pull = io(cl((t - T4) / (T5 - T4))), out = cl((t - T5) / (T6 - T5));
+      const spin = 0.2 + 0.8 * t;
+      const hin = io(cl((t - T3) / (T4 - T3))), pull = io(cl((t - T4) / (T5 - T4))), out = cl((t - TD) / (T6 - TD));
       const lift = Math.sin(t * 1.7) * 4 * (1 - pull); // it floats a little
-      const cy = B.cy - 6 + lift;
-      // the yarn ball is tighter than the cloud of data, and shrinks as it is pulled out
-      const rData = B.r, rYarn = B.r * (small ? 0.58 : 0.74) * (1 - 0.3 * pull);
+      const cy = B.cy - 6 + lift, rBall = B.r * (small ? 0.8 : 0.86) * (1 - 0.3 * pull);
 
       // a soft shadow under the ball: this is what makes it sit in space
-      const sh = (1 - pull) * 0.2, sr = lerp(rData, rYarn, wound) * (0.78 - lift / 60);
+      const sh = (1 - pull) * 0.2, sr = rBall * (0.78 - lift / 60);
       if (sh > 0.01) {
-        ctx.setTransform(m, 0, 0, m * 0.2, m * B.cx, m * (B.cy + lerp(rData, rYarn, wound) * 1.1 + 8));
+        ctx.setTransform(m, 0, 0, m * 0.2, m * B.cx, m * (B.cy + rBall * 1.1 + 8));
         const g = ctx.createRadialGradient(0, 0, 0, 0, 0, sr);
         g.addColorStop(0, `rgba(36,33,29,${sh})`); g.addColorStop(1, "rgba(36,33,29,0)");
         ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, sr, 0, 7); ctx.fill(); ctx.fillStyle = ink;
@@ -283,7 +286,7 @@
 
       // where the hands pinch the thread: in beside the ball, then apart
       const hs = wide ? 1 : small ? 0.56 : 0.8, reach = 126 * hs;
-      const inL = B.cx - rYarn * 1.08 - 4, inR = B.cx + rYarn * 1.08 + 4;
+      const inL = B.cx - rBall * 1.08 - 4, inR = B.cx + rBall * 1.08 + 4;
       const xl = lerp(lerp(inL - 70, inL, hin), Math.max(reach, W * 0.07), pull), xr = lerp(lerp(inR + 70, inR, hin), Math.min(W - reach, W * 0.93), pull);
       const hy = cy + 6 * (1 - pull);
       // how far each point of the thread has been pulled out of the ball: the ends go first
@@ -291,55 +294,58 @@
       const P = new Array(NY);
       for (let i = 0; i < NY; i++) {
         const u = i / (NY - 1), d = 1 - Math.abs(2 * u - 1), k = io(cl((tau - 0.8 * d) / 0.2));
-        const q = proj(turn(yarn[i], spin), B.cx, cy, rYarn);
+        const q = proj(turn(yarn[i], spin), B.cx, cy, rBall);
         // pulled out: on the straight thread between the two hands (with a little slack until it is taut)
         let lx = lerp(xl, xr, u), ly = hy + Math.sin(Math.PI * u) * 10 * (1 - pull);
         if (oe > 0) { lx = lerp(lx, line[i].x, oe); ly = lerp(ly, line[i].y, oe); } // then onto the final line
-        P[i] = { x: lerp(q.x, lx, k), y: lerp(q.y, ly, k), z: lerp(q.z, 1, k) };
+        P[i] = { x: lerp(q.x, lx, k), y: lerp(q.y, ly, k), z: lerp(q.z, 1, k), k, pk: q.k };
+      }
+      const dots = cl((t - TD - 0.5) / 0.6); // at the end the digits and thread become the dotted line
+
+      // the thread: there from the start, drawn back to front in depth bands (far = thinner and fainter).
+      // Quieter while the data sits on it in the ball; clearer once the hands arrive.
+      ctx.setTransform(m, 0, 0, m, 0, 0);
+      ctx.strokeStyle = ink; ctx.lineJoin = ctx.lineCap = "round";
+      const yarnA = (0.55 + 0.45 * hin) * (1 - dots);
+      const bands = [[-2, -0.45, 0.2, 0.9], [-0.45, 0, 0.36, 1.1], [0, 0.45, 0.6, 1.4], [0.45, 2, 0.9, 1.7]];
+      if (yarnA > 0.01) for (const [z0, z1, al, lw] of bands) {
+        ctx.beginPath();
+        for (let i = 0; i < NY - 1; i++) { const a = P[i], c = P[i + 1], z = (a.z + c.z) / 2; if (z >= z0 && z < z1) { ctx.moveTo(a.x, a.y); ctx.lineTo(c.x, c.y); } }
+        ctx.globalAlpha = al * yarnA; ctx.lineWidth = lw; ctx.stroke();
+      }
+      if (dots > 0) {
+        ctx.beginPath(); ctx.moveTo(P[0].x, P[0].y);
+        for (let i = 1; i < NY; i++) ctx.lineTo(P[i].x, P[i].y);
+        ctx.setLineDash([0.01, 9 / sc]); ctx.globalAlpha = dots; ctx.lineWidth = 3.2; ctx.stroke(); ctx.setLineDash([]);
       }
 
-      // the data: symbols on the turning ball, far ones smaller and fainter; then each flies to its place on the yarn
-      if (t < T2 + 0.2) {
-        const n = bits.length, list = [];
-        for (let j = 0; j < n; j++) {
-          const b = bits[j], q = proj(turn(b.p, spin), B.cx, cy, rData), f = (q.z + 1) / 2;
-          if (t - b.flip > 0.8 && Math.random() < 0.01) { b.flip = t; b.ch = GLYPHS[(Math.random() * GLYPHS.length) | 0]; }
-          let x = q.x, y = q.y, kk = (0.5 + 0.75 * f) * q.k * 0.92, o = 0.16 + 0.84 * f * f, z = q.z;
-          if (t > T1) {
-            // symbol j goes to point b.at of the yarn; they leave in order along the thread, so it winds up
-            const go = T1 + (b.at / NY) * (T2 - T1 - 0.7), k = io(cl((t - go) / 0.7)), y1 = P[b.at];
-            x = lerp(x, y1.x, k); y = lerp(y, y1.y, k); kk = lerp(kk, 0.35, k); o *= 1 - cl((k - 0.55) / 0.45); z = lerp(z, y1.z, k);
-          }
-          if (o > 0.01) list.push([z, b, x, y, kk, o]);
+      // the data, strung along the thread. In the ball: far symbols smaller and fainter. Pulled out:
+      // only the keepers stay, a single file of 0s and 1s that dances along the thread, then shrinks into the dots.
+      if (dots < 1) {
+        const list = [];
+        for (let j = 0; j < bits.length; j++) {
+          const b = bits[j], p = P[b.at], f = (p.z + 1) / 2, k = p.k;
+          if (!b.keep && k >= 0.34) continue;
+          if (t - b.flip > 0.7 && Math.random() < 0.012) { b.flip = t; b.ch = b.keep ? (b.ch === "0" ? "1" : "0") : GLYPHS[(Math.random() * GLYPHS.length) | 0]; }
+          const inBallK = (0.5 + 0.75 * f) * p.pk * 0.92, inBallO = 0.16 + 0.84 * f * f;
+          const dance = Math.sin(t * 7 + j * 0.9) * 3.2 * k * (1 - dots);
+          const kk = b.keep ? lerp(inBallK, lerp(0.5 + 0.45 * pull, 0.3, dots), k) : inBallK * (1 - 0.4 * k); // smaller while the thread is still bunched up
+          const o = b.keep ? lerp(inBallO, 1, k) * (1 - dots) : inBallO * (1 - cl(k * 3)); // the rest are gone before the thread straightens
+          // a white halo keeps each digit readable where it sits on the thread
+          if (o > 0.01) list.push([p.z, b, p.x, p.y - (b.keep ? 0 : 0) + dance, kk, o, b.keep ? k : 0]);
         }
         list.sort((a, c) => a[0] - c[0]); // far to near, so near symbols sit on top
-        for (const e of list) put(e[1], e[2], e[3], e[4], e[5]);
-      }
-
-      // the yarn: drawn back to front in a few depth bands (far = thinner and fainter)
-      if (t > T1) {
-        const upTo = Math.floor(cl((t - T1 - 0.45) / (T2 - T1 - 0.7)) * (NY - 1)); // it appears as the symbols land
-        const dots = cl((t - T5 - 0.35) / 0.5); // at the end the thread turns into the dotted line
-        ctx.setTransform(m, 0, 0, m, 0, 0);
-        ctx.strokeStyle = ink; ctx.lineJoin = ctx.lineCap = "round";
-        const bands = [[-2, -0.45, 0.22, 0.9], [-0.45, 0, 0.4, 1.1], [0, 0.45, 0.65, 1.4], [0.45, 2, 1, 1.8]];
-        if (dots < 1) for (const [z0, z1, al, lw] of bands) {
-          ctx.beginPath();
-          for (let i = 0; i < upTo; i++) { const a = P[i], c = P[i + 1], z = (a.z + c.z) / 2; if (z >= z0 && z < z1) { ctx.moveTo(a.x, a.y); ctx.lineTo(c.x, c.y); } }
-          ctx.globalAlpha = al * (1 - dots); ctx.lineWidth = lw; ctx.stroke();
-        }
-        if (dots > 0) {
-          ctx.beginPath(); ctx.moveTo(P[0].x, P[0].y);
-          for (let i = 1; i < NY; i++) ctx.lineTo(P[i].x, P[i].y);
-          ctx.setLineDash([0.01, 9 / sc]); ctx.globalAlpha = dots; ctx.lineWidth = 3.2; ctx.stroke(); ctx.setLineDash([]);
+        for (const e of list) {
+          if (e[6] > 0.3) { ctx.setTransform(m, 0, 0, m, 0, 0); ctx.globalAlpha = e[6] * (1 - dots); ctx.fillStyle = hands ? hands.paper : "#fff"; ctx.beginPath(); ctx.arc(e[2], e[3], 5.2 * e[4], 0, 7); ctx.fill(); ctx.fillStyle = ink; }
+          put(e[1], e[2], e[3], e[4], e[5]);
         }
       }
 
       // the hands, on top
-      const ha = hin * (1 - cl(out / 0.5));
+      hands ||= { hand: new Path2D(HAND), hole: new Path2D(HOLE), paper: getComputedStyle(document.documentElement).getPropertyValue("--paper").trim() || "#fff", skin: getComputedStyle(document.documentElement).getPropertyValue("--parchment-light").trim() || "#FFE7DC", pen: getComputedStyle(document.documentElement).getPropertyValue("--ink").trim() || "#1b1a19" };
+      const ha = hin * (1 - cl(out / 0.4));
       if (ha > 0.01) {
-        hands ||= { hand: new Path2D(HAND), hole: new Path2D(HOLE), paper: getComputedStyle(document.documentElement).getPropertyValue("--paper").trim() || "#f8f5ef", skin: getComputedStyle(document.documentElement).getPropertyValue("--parchment-light").trim() || "#EFE8D8", pen: getComputedStyle(document.documentElement).getPropertyValue("--ink").trim() || "#24211d" };
-        const letGo = cl(out / 0.5) * 14; // they open away as they let go
+        const letGo = cl(out / 0.4) * 14; // they open away as they let go
         for (const [x, flip] of [[xl - letGo, 1], [xr + letGo, -1]]) {
           ctx.setTransform(m * hs * flip, 0, 0, m * hs, m * x, m * (hy + letGo * 0.6));
           // the wrists fade out toward the bottom instead of ending in a hard edge

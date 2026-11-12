@@ -36,7 +36,7 @@ grep -rn "\[ADD\|\[PROJECT\|\[SUBSTACK" content
 
 ## The hero
 
-The first screen opens with a turning 3D ball of 0s, 1s and data symbols. The symbols wind themselves into a ball of yarn, two hands take the loose ends and pull it out into a single thread, and the thread becomes the dotted line that a small plane then follows down the page to the road. It plays once and takes about 9 seconds; "replay" plays it again. With reduced motion turned on, or without JavaScript, the still data ball shows with the dotted line leading away from it. The still drawing is made in `src/thread.mjs`; the animation is in `src/main.js`.
+The first screen opens with a turning ball of tangled thread with 0s, 1s and data symbols strung along it. Two hands take the loose ends and pull it out straight, a single file of 0s and 1s dances along the thread, and the digits settle into the dotted line that a small plane then follows down the page to the road. It plays once and takes about 8 seconds; "replay" plays it again. With reduced motion turned on, or without JavaScript, the still data ball shows with the dotted line leading away from it. The still drawing is made in `src/thread.mjs`; the animation is in `src/main.js`.
 
 ## Run it locally
 
