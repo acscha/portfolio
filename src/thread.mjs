@@ -54,7 +54,7 @@ export function renderThread() {
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const bits = Array.from({ length: L.n }, (_, i) => {
       const k = (i + 0.5) / L.n, phi = Math.acos(1 - 2 * k), th = Math.PI * (1 + Math.sqrt(5)) * i;
-      const rad = 0.3 + 0.7 * Math.cbrt(rnd());
+      const rad = 0.74 + 0.26 * rnd(); // a shell, so it reads as a ball rather than a cloud
       const p = { x: rad * Math.sin(phi) * Math.cos(th), y: rad * Math.cos(phi), z: rad * Math.sin(phi) * Math.sin(th) };
       const q = place(p, B, 0), f = (q.z + 1) / 2;
       return `<text class="bit" data-p="${r3(p.x)} ${r3(p.y)} ${r3(p.z)}" transform="translate(${r1(q.x)} ${r1(q.y)}) scale(${r3(0.7 + 0.45 * f)})" opacity="${r3(0.3 + 0.7 * f)}">${esc(GLYPHS[Math.floor(rnd() * GLYPHS.length)])}</text>`;

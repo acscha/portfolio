@@ -183,13 +183,36 @@
   }
   if (TH) {
     const replay = TH.querySelector(".thread__replay");
-    const TILT = 0.38, T1 = 2.4, SPREAD = 1.8, FLY = 1.1, GLYPHS = "0101010101{}[]<>#%/=:+"; // match src/thread.mjs
-    let v = null, run = 0, t0 = 0, bits = [], dots = [], L = 0, sc = 1, launched = false;
-    // same maths as place() in src/thread.mjs
-    const place = (p, B, a) => {
+    const TILT = 0.38, GLYPHS = "0101010101{}[]<>#%/=:+"; // match src/thread.mjs
+    // The sequence (seconds): a 3D ball of data spins; the symbols wind themselves into a ball of
+    // yarn; two hands take the loose ends and pull it out into one thread; the hands let go and
+    // the thread becomes the dotted line (which then reels in as the plane takes off).
+    const T1 = 2.4, T2 = T1 + 1.6, T3 = T2 + 0.4, T4 = T3 + 0.9, T5 = T4 + 2.4, T6 = T5 + 1.0;
+    const NY = 900; // points along the yarn
+    let v = null, run = 0, t0 = 0, bits = [], L = 0, sc = 1, yarn = [], line = [];
+    // turn a point of the unit ball by the spin angle, then lean it toward the viewer
+    const turn = (p, a) => {
       const c = Math.cos(a), s = Math.sin(a), x = p.x * c + p.z * s, z0 = -p.x * s + p.z * c;
-      return { x: B.cx + B.r * x, y: B.cy + B.r * (p.y * Math.cos(TILT) - z0 * Math.sin(TILT)), z: p.y * Math.sin(TILT) + z0 * Math.cos(TILT) };
+      return { x, y: p.y * Math.cos(TILT) - z0 * Math.sin(TILT), z: p.y * Math.sin(TILT) + z0 * Math.cos(TILT) };
     };
+    // perspective: nearer points sit further out and look bigger
+    const proj = (q, cx, cy, r) => { const k = 3.2 / (3.2 - q.z); return { x: cx + r * q.x * k, y: cy + r * q.y * k, k, z: q.z }; };
+    // the yarn: one thread wound round and round a ball (a circle whose plane keeps turning)
+    const windYarn = () => {
+      yarn = [];
+      for (let i = 0; i < NY; i++) {
+        const t = i / (NY - 1), u = t * Math.PI * 2 * 24, al = t * Math.PI * 2 * 3.3 + 0.4, be = t * Math.PI * 2 * 5.7;
+        const r = 0.86 + 0.14 * Math.sin(t * 41 + 1.3) * Math.sin(t * 13);
+        let x = Math.cos(u), y = Math.sin(u), z = 0;
+        [y, z] = [y * Math.cos(al) - z * Math.sin(al), y * Math.sin(al) + z * Math.cos(al)];
+        [x, z] = [x * Math.cos(be) + z * Math.sin(be), -x * Math.sin(be) + z * Math.cos(be)];
+        yarn.push({ x: x * r, y: y * r, z: z * r });
+      }
+    };
+    // a hand pinching the thread, in the site's pen line. The pinch is at 0,0; the wrist runs off
+    // down and to the left. (Mirrored for the other hand.)
+    const HAND = "M-122 132 C-114 84-100 44-86 12 C-83-18-74-46-62-62 C-56-70-47-64-51-53 C-57-37-61-23-59-12 C-53-34-44-58-32-70 C-26-77-18-71-23-60 C-31-44-41-27-45-12 C-35-30-21-46-7-55 C0-60 5-53 0-46 C-12-34-26-22-35-8 C-24-12-12-8 0-3 C4-1 4 2 0 3 C-12 12-24 24-35 41 C-45 61-61 92-72 132 Z";
+    const HOLE = "M-9 0 C-17-3-28-1-33 8 C-30 17-18 12-9 0 Z";
     // While it plays, the moving symbols are painted on a canvas laid over the drawing: one cheap
     // paint per frame instead of hundreds of SVG updates (which was slow on phones). The SVG keeps
     // the still cluster for visitors without animation.
@@ -220,10 +243,14 @@
       const gap = 9 / sc; // 9px between dots on screen, whatever the drawing's scale
       v.querySelectorAll(".thread__road,.thread__tail").forEach((e) => (e.style.strokeDasharray = `0.01 ${gap}`));
       v.mask.style.strokeDasharray = `${L} ${L}`;
-      dots = [];
-      for (let s = 0; s <= L; s += gap) dots.push(v.road.getPointAtLength(s));
+      // the finished line, as points, for the thread to settle onto
+      line = [];
+      for (let i = 0; i < NY; i++) line.push(v.road.getPointAtLength((L * i) / (NY - 1)));
+      if (!yarn.length) windYarn();
       v.B = { cx: +v.dataset.cx, cy: +v.dataset.cy, r: +v.dataset.r };
       bits = [...v.querySelectorAll(".bit")].map((el) => { const [x, y, z] = el.dataset.p.split(" ").map(Number); return { el, p: { x, y, z }, ch: el.textContent, flip: 0 }; });
+      // each symbol's place on the yarn (spread evenly along it, in a shuffled order)
+      bits.forEach((b, j) => (b.at = Math.floor((((j * 7919) % bits.length) / bits.length) * (NY - 1))));
     };
     // where the hero line leaves the drawing, and its length on screen, for the road below
     thread.exit = () => {
@@ -232,28 +259,99 @@
       const p = v.road.getPointAtLength(L), m = v.getScreenCTM();
       return { x: m.a * p.x + m.c * p.y + m.e, y: m.b * p.x + m.d * p.y + m.f, len: L * sc };
     };
+    let hands = null;
     const frame = (t) => {
       begin();
-      const spin = 1.7 * t * t / (t + 0.6); // eases up to speed
-      if (t >= T1 && !launched) {
-        // hand out the dots: left-most digits take the left-most dots
-        launched = true;
-        const order = bits.map((b) => ({ b, x: place(b.p, v.B, spin).x })).sort((a, c) => a.x - c.x);
-        order.forEach(({ b }, j) => { b.dot = Math.round((j * (dots.length - 1)) / Math.max(1, bits.length - 1)); b.go = T1 + (SPREAD * b.dot) / dots.length; });
+      const B = v.B, W = v.viewBox.baseVal.width, m = dpr * sc, wide = W > 900, small = W < 500;
+      const lerp = (a, b, k) => a + (b - a) * k;
+      // spin: up to speed, then slower once it is yarn
+      const s3 = (1.7 * T3 * T3) / (T3 + 0.6), spin = t < T3 ? (1.7 * t * t) / (t + 0.6) : s3 + 0.45 * (t - T3);
+      const wound = io(cl((t - T1) / (T2 - T1))), hin = io(cl((t - T3) / (T4 - T3))), pull = io(cl((t - T4) / (T5 - T4))), out = cl((t - T5) / (T6 - T5));
+      const lift = Math.sin(t * 1.7) * 4 * (1 - pull); // it floats a little
+      const cy = B.cy - 6 + lift;
+      // the yarn ball is tighter than the cloud of data, and shrinks as it is pulled out
+      const rData = B.r, rYarn = B.r * (small ? 0.58 : 0.74) * (1 - 0.3 * pull);
+
+      // a soft shadow under the ball: this is what makes it sit in space
+      const sh = (1 - pull) * 0.2, sr = lerp(rData, rYarn, wound) * (0.78 - lift / 60);
+      if (sh > 0.01) {
+        ctx.setTransform(m, 0, 0, m * 0.2, m * B.cx, m * (B.cy + lerp(rData, rYarn, wound) * 1.1 + 8));
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, sr);
+        g.addColorStop(0, `rgba(36,33,29,${sh})`); g.addColorStop(1, "rgba(36,33,29,0)");
+        ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, sr, 0, 7); ctx.fill(); ctx.fillStyle = ink;
       }
-      bits.forEach((b) => {
-        if (!launched || t < b.go) {
-          const q = place(b.p, v.B, spin), f = (q.z + 1) / 2;
-          // now and then a digit flips (each at most once every 0.8s)
+
+      // where the hands pinch the thread: in beside the ball, then apart
+      const hs = wide ? 1 : small ? 0.56 : 0.8, reach = 126 * hs;
+      const inL = B.cx - rYarn * 1.08 - 4, inR = B.cx + rYarn * 1.08 + 4;
+      const xl = lerp(lerp(inL - 70, inL, hin), Math.max(reach, W * 0.07), pull), xr = lerp(lerp(inR + 70, inR, hin), Math.min(W - reach, W * 0.93), pull);
+      const hy = cy + 6 * (1 - pull);
+      // how far each point of the thread has been pulled out of the ball: the ends go first
+      const tau = 0.2 * hin + 0.8 * pull, oe = io(out);
+      const P = new Array(NY);
+      for (let i = 0; i < NY; i++) {
+        const u = i / (NY - 1), d = 1 - Math.abs(2 * u - 1), k = io(cl((tau - 0.8 * d) / 0.2));
+        const q = proj(turn(yarn[i], spin), B.cx, cy, rYarn);
+        // pulled out: on the straight thread between the two hands (with a little slack until it is taut)
+        let lx = lerp(xl, xr, u), ly = hy + Math.sin(Math.PI * u) * 10 * (1 - pull);
+        if (oe > 0) { lx = lerp(lx, line[i].x, oe); ly = lerp(ly, line[i].y, oe); } // then onto the final line
+        P[i] = { x: lerp(q.x, lx, k), y: lerp(q.y, ly, k), z: lerp(q.z, 1, k) };
+      }
+
+      // the data: symbols on the turning ball, far ones smaller and fainter; then each flies to its place on the yarn
+      if (t < T2 + 0.2) {
+        const n = bits.length, list = [];
+        for (let j = 0; j < n; j++) {
+          const b = bits[j], q = proj(turn(b.p, spin), B.cx, cy, rData), f = (q.z + 1) / 2;
           if (t - b.flip > 0.8 && Math.random() < 0.01) { b.flip = t; b.ch = GLYPHS[(Math.random() * GLYPHS.length) | 0]; }
-          b.from = { x: q.x, y: q.y, k: 0.7 + 0.45 * f, o: 0.3 + 0.7 * f };
-          return put(b, q.x, q.y, b.from.k, b.from.o);
+          let x = q.x, y = q.y, kk = (0.5 + 0.75 * f) * q.k * 0.92, o = 0.16 + 0.84 * f * f, z = q.z;
+          if (t > T1) {
+            // symbol j goes to point b.at of the yarn; they leave in order along the thread, so it winds up
+            const go = T1 + (b.at / NY) * (T2 - T1 - 0.7), k = io(cl((t - go) / 0.7)), y1 = P[b.at];
+            x = lerp(x, y1.x, k); y = lerp(y, y1.y, k); kk = lerp(kk, 0.35, k); o *= 1 - cl((k - 0.55) / 0.45); z = lerp(z, y1.z, k);
+          }
+          if (o > 0.01) list.push([z, b, x, y, kk, o]);
         }
-        const k = io(cl((t - b.go) / FLY)), d = dots[b.dot], a = b.from;
-        put(b, a.x + (d.x - a.x) * k, a.y + (d.y - a.y) * k - Math.sin(Math.PI * k) * 16, a.k + (0.55 - a.k) * k, (a.o + (1 - a.o) * k) * (1 - cl((k - 0.8) / 0.2)));
-      });
-      // the line appears behind the landing digits
-      if (launched) v.mask.style.strokeDashoffset = String(L * (1 - cl((t - T1 - FLY * 0.85) / SPREAD)));
+        list.sort((a, c) => a[0] - c[0]); // far to near, so near symbols sit on top
+        for (const e of list) put(e[1], e[2], e[3], e[4], e[5]);
+      }
+
+      // the yarn: drawn back to front in a few depth bands (far = thinner and fainter)
+      if (t > T1) {
+        const upTo = Math.floor(cl((t - T1 - 0.45) / (T2 - T1 - 0.7)) * (NY - 1)); // it appears as the symbols land
+        const dots = cl((t - T5 - 0.35) / 0.5); // at the end the thread turns into the dotted line
+        ctx.setTransform(m, 0, 0, m, 0, 0);
+        ctx.strokeStyle = ink; ctx.lineJoin = ctx.lineCap = "round";
+        const bands = [[-2, -0.45, 0.22, 0.9], [-0.45, 0, 0.4, 1.1], [0, 0.45, 0.65, 1.4], [0.45, 2, 1, 1.8]];
+        if (dots < 1) for (const [z0, z1, al, lw] of bands) {
+          ctx.beginPath();
+          for (let i = 0; i < upTo; i++) { const a = P[i], c = P[i + 1], z = (a.z + c.z) / 2; if (z >= z0 && z < z1) { ctx.moveTo(a.x, a.y); ctx.lineTo(c.x, c.y); } }
+          ctx.globalAlpha = al * (1 - dots); ctx.lineWidth = lw; ctx.stroke();
+        }
+        if (dots > 0) {
+          ctx.beginPath(); ctx.moveTo(P[0].x, P[0].y);
+          for (let i = 1; i < NY; i++) ctx.lineTo(P[i].x, P[i].y);
+          ctx.setLineDash([0.01, 9 / sc]); ctx.globalAlpha = dots; ctx.lineWidth = 3.2; ctx.stroke(); ctx.setLineDash([]);
+        }
+      }
+
+      // the hands, on top
+      const ha = hin * (1 - cl(out / 0.5));
+      if (ha > 0.01) {
+        hands ||= { hand: new Path2D(HAND), hole: new Path2D(HOLE), paper: getComputedStyle(document.documentElement).getPropertyValue("--paper").trim() || "#f8f5ef", skin: getComputedStyle(document.documentElement).getPropertyValue("--parchment-light").trim() || "#EFE8D8", pen: getComputedStyle(document.documentElement).getPropertyValue("--ink").trim() || "#24211d" };
+        const letGo = cl(out / 0.5) * 14; // they open away as they let go
+        for (const [x, flip] of [[xl - letGo, 1], [xr + letGo, -1]]) {
+          ctx.setTransform(m * hs * flip, 0, 0, m * hs, m * x, m * (hy + letGo * 0.6));
+          // the wrists fade out toward the bottom instead of ending in a hard edge
+          const fade = (c) => { const g = ctx.createLinearGradient(0, 40, 0, 128); g.addColorStop(0, c); g.addColorStop(1, c.length === 7 ? c + "00" : "rgba(0,0,0,0)"); return g; };
+          ctx.globalAlpha = ha; ctx.lineWidth = 1.3 / hs; ctx.strokeStyle = fade(hands.pen);
+          ctx.fillStyle = fade(hands.skin); ctx.fill(hands.hand); ctx.stroke(hands.hand);
+          ctx.strokeStyle = hands.pen;
+          ctx.fillStyle = hands.paper; ctx.fill(hands.hole); ctx.stroke(hands.hole);
+        }
+        ctx.fillStyle = ink;
+      }
+      ctx.globalAlpha = 1;
     };
     // the line reels in from its start toward the far end (k: 0 to 1)
     thread.retract = (k) => { if (!v) return; v.mask.style.strokeDasharray = `${L} ${L + 40}`; v.mask.style.strokeDashoffset = String(-(L * k).toFixed(1)); };
@@ -275,12 +373,11 @@
       replay.hidden = false;
       windDown();
     };
-    const step = (now) => { const t = (now - t0) / 1000; if (t >= T1 + SPREAD + FLY + 0.1) return done(); frame(t); run = requestAnimationFrame(step); };
+    const step = (now) => { const t = (now - t0) / 1000; if (t >= T6 + 0.05) return done(); frame(t); run = requestAnimationFrame(step); };
     const play = (user) => {
       if (run || flying || reduce.matches) return;
       measure();
       if (!v) return;
-      launched = false;
       placeCanvas();
       v.mask.style.strokeDasharray = `${L} ${L}`;
       v.mask.style.strokeDashoffset = String(L);
