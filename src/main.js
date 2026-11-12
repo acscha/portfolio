@@ -310,12 +310,14 @@
       const bands = [[-2, -0.45, 0.2, 0.9], [-0.45, 0, 0.36, 1.1], [0, 0.45, 0.6, 1.4], [0.45, 2, 0.9, 1.7]];
       if (yarnA > 0.01) for (const [z0, z1, al, lw] of bands) {
         ctx.beginPath();
-        for (let i = 0; i < NY - 1; i++) { const a = P[i], c = P[i + 1], z = (a.z + c.z) / 2; if (z >= z0 && z < z1) { ctx.moveTo(a.x, a.y); ctx.lineTo(c.x, c.y); } }
+        // (runs of neighbouring segments are joined into one line: cheaper to draw)
+        for (let i = 0, on = false; i < NY - 1; i++) { const a = P[i], c = P[i + 1], z = (a.z + c.z) / 2; if (z >= z0 && z < z1) { if (!on) ctx.moveTo(a.x, a.y); ctx.lineTo(c.x, c.y); on = true; } else on = false; }
         ctx.globalAlpha = al * yarnA; ctx.lineWidth = lw; ctx.stroke();
       }
       if (dots > 0) {
         ctx.beginPath(); ctx.moveTo(P[0].x, P[0].y);
-        for (let i = 1; i < NY; i++) ctx.lineTo(P[i].x, P[i].y);
+        for (let i = 3; i < NY; i += 3) ctx.lineTo(P[i].x, P[i].y);
+        ctx.lineTo(P[NY - 1].x, P[NY - 1].y);
         ctx.setLineDash([0.01, 9 / sc]); ctx.globalAlpha = dots; ctx.lineWidth = 3.2; ctx.stroke(); ctx.setLineDash([]);
       }
 
