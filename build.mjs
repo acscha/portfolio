@@ -82,9 +82,6 @@ function haversine(a, b) {
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(h));
 }
-const coords = (s) =>
-  `${Math.abs(s.lat).toFixed(2)}° ${s.lat >= 0 ? "N" : "S"}, ${Math.abs(s.lon).toFixed(2)}° ${s.lon >= 0 ? "E" : "W"}`;
-
 // Look for user artwork: assets/art/<name>.(webp|png|jpg|jpeg|svg|gif)
 function art(name) {
   for (const ext of ["webp", "png", "jpg", "jpeg", "svg", "gif"]) {
@@ -215,7 +212,7 @@ function stopPanel(s, i, where, years, prefix) {
     <header class="panel__head">
       ${skyline(s, prefix, "right")}
       <h2 class="panel__place hand" id="stop-panel-title">${esc(s.city)}</h2>
-      <p class="panel__meta mono">${[esc(where), coords(s)].filter(Boolean).join(" · ")}</p>
+      <p class="panel__meta mono">${esc(where)}</p>
       <p class="panel__years mono">${years}${duration(s.from, s.to) != null ? ` · ${yrs(duration(s.from, s.to))}` : ""}</p>
       ${leg ? `<p class="panel__leg mono">${fmtInt(leg.km)} km from ${esc(leg.from.city)}</p>` : `<p class="panel__leg mono">where the road starts</p>`}
     </header>
@@ -339,7 +336,6 @@ function renderRoad(prefix) {
             ${skyline(s, prefix, side === "left" ? "right" : "left")}
             <h3 class="sign__place hand" id="stop-${s.id}-name"><button class="sign__open" type="button" data-stop="${s.id}" aria-haspopup="dialog" aria-controls="stop-panel">${esc(s.city)}</button></h3>
             ${s.destination ? '<p class="sign__flag mono">where the road is now</p>' : ""}
-            <p class="sign__coords mono">${coords(s)}</p>
             <p class="sign__where">${esc(where)}</p>
             <p class="sign__years mono">${years}</p>
             ${roles || `<p class="sign__note">${ph(s.note || "[ADD]")}</p>`}
@@ -646,7 +642,7 @@ ${body}
 <footer class="footer closing" id="contact-footer">
   <div class="wrap footer__inner mono">
     <span>© ${NOW.getFullYear()} ${esc(site.fullName)}</span>
-    <span>${coords(stops[stops.length - 1])} · ${esc(site.location)}</span>
+    <span>${esc(site.location)}</span>
   </div>
 </footer>
 </body>
@@ -675,7 +671,7 @@ function renderHome(feed) {
 <section class="hero" id="top" aria-labelledby="hero-title" data-enter>
   <div class="wrap hero__inner">
     <div class="hero__text">
-      <p class="hero__coords mono">${coords(dest)} · ${esc(site.location)}</p>
+      <p class="hero__coords mono">${esc(site.location)}</p>
       <h1 id="hero-title" class="hero__name">${esc(site.fullName)}</h1>
       <p class="hero__role">${esc(site.role)}</p>
       <p class="hero__tagline">${taglineHtml(site.tagline)}</p>
