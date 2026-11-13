@@ -209,16 +209,16 @@
         yarn.push({ x: x * r, y: y * r, z: z * r });
       }
     };
-    // A hand pinching the thread: a flat skin-tone shape with a few darker crease lines.
+    // A hand pinching the thread: a black pen outline with a white fill and a few crease lines.
     // The pinch (thumb tip meeting index tip) is at 0,0; the forearm runs off down and to the left.
     // Mirrored for the other hand. The shape is filled "evenodd", so the gap inside the pinch stays open.
     const HAND =
       "M-198 138 C-168 102-134 66-106 44 C-93 36-75 37-60 34 C-40 30-18 18-4 8 C0 5 3 1 0-1" + // forearm, heel of the hand, underside of the thumb, thumb tip
       " C-8 0-22 6-34 8 C-42 9-48 6-50 0 C-52-10-44-20-32-20 C-20-20-8-10 0-1" + // round the gap: top of the thumb, the web, underside of the index finger
       " C5-3 5-9 0-13 C-10-24-24-36-40-42 L-46-46" + // index fingertip and its top edge, back to the knuckles
-      " C-36-50-22-58-10-64 C-2-68-7-82-18-80 C-31-76-46-66-58-58" + // middle finger
-      " C-50-66-40-78-33-86 C-27-94-36-104-44-98 C-55-89-64-76-72-64" + // ring finger
-      " C-68-74-64-86-62-94 C-60-103-71-109-75-101 C-80-90-84-78-87-64" + // little finger
+      " C-34-52-18-64-6-76 C0-83-8-93-17-88 C-32-78-48-66-58-58" + // middle finger
+      " C-50-68-38-86-30-98 C-25-107-35-115-43-107 C-54-92-64-78-72-64" + // ring finger
+      " C-68-76-63-90-60-103 C-58-112-69-117-73-108 C-79-92-84-78-87-64" + // little finger
       " C-96-44-112-20-128 4 C-150 36-190 80-232 118 Z"; // back of the hand, wrist, forearm
     const CREASES = "M-44-40 C-50-32-53-22-52-11 M-61 33 C-53 27-45 19-41 10 M-110 40 C-115 32-121 22-126 12 M-52-55 C-56-50-60-44-62-38 M-66-61 C-70-56-74-50-76-44 M-6-9 C-9-12-13-14-17-13";
     // While it plays, the moving symbols are painted on a canvas laid over the drawing: one cheap
@@ -361,8 +361,10 @@
           // the forearm fades out along its length instead of ending in a hard edge
           const fade = (c) => { const g = ctx.createLinearGradient(-130, 62, -212, 134); g.addColorStop(0, c); g.addColorStop(1, c + "00"); return g; };
           ctx.globalAlpha = ha;
-          ctx.fillStyle = fade("#F2B59C"); ctx.fill(hands.hand, "evenodd");
-          ctx.strokeStyle = fade("#B5694D"); ctx.lineWidth = 1.5; ctx.lineCap = "round"; ctx.stroke(hands.creases);
+          ctx.lineCap = ctx.lineJoin = "round";
+          ctx.fillStyle = fade(hands.paper.length === 7 ? hands.paper : "#ffffff"); ctx.fill(hands.hand, "evenodd");
+          ctx.strokeStyle = fade("#1b1a19"); ctx.lineWidth = 1.7 / hs; ctx.stroke(hands.hand);
+          ctx.lineWidth = 1.2 / hs; ctx.stroke(hands.creases);
         }
         ctx.fillStyle = ink; ctx.strokeStyle = ink;
       }
