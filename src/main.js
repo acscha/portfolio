@@ -209,10 +209,18 @@
         yarn.push({ x: x * r, y: y * r, z: z * r });
       }
     };
-    // a hand pinching the thread, in the site's pen line. The pinch is at 0,0; the wrist runs off
-    // down and to the left. (Mirrored for the other hand.)
-    const HAND = "M-122 132 C-114 84-100 44-86 12 C-83-18-74-46-62-62 C-56-70-47-64-51-53 C-57-37-61-23-59-12 C-53-34-44-58-32-70 C-26-77-18-71-23-60 C-31-44-41-27-45-12 C-35-30-21-46-7-55 C0-60 5-53 0-46 C-12-34-26-22-35-8 C-24-12-12-8 0-3 C4-1 4 2 0 3 C-12 12-24 24-35 41 C-45 61-61 92-72 132 Z";
-    const HOLE = "M-9 0 C-17-3-28-1-33 8 C-30 17-18 12-9 0 Z";
+    // A hand pinching the thread: a flat skin-tone shape with a few darker crease lines.
+    // The pinch (thumb tip meeting index tip) is at 0,0; the forearm runs off down and to the left.
+    // Mirrored for the other hand. The shape is filled "evenodd", so the gap inside the pinch stays open.
+    const HAND =
+      "M-198 138 C-168 102-134 66-106 44 C-93 36-75 37-60 34 C-40 30-18 18-4 8 C0 5 3 1 0-1" + // forearm, heel of the hand, underside of the thumb, thumb tip
+      " C-8 0-22 6-34 8 C-42 9-48 6-50 0 C-52-10-44-20-32-20 C-20-20-8-10 0-1" + // round the gap: top of the thumb, the web, underside of the index finger
+      " C5-3 5-9 0-13 C-10-24-24-36-40-42 L-46-46" + // index fingertip and its top edge, back to the knuckles
+      " C-36-50-22-58-10-64 C-2-68-7-82-18-80 C-31-76-46-66-58-58" + // middle finger
+      " C-50-66-40-78-33-86 C-27-94-36-104-44-98 C-55-89-64-76-72-64" + // ring finger
+      " C-68-74-64-86-62-94 C-60-103-71-109-75-101 C-80-90-84-78-87-64" + // little finger
+      " C-96-44-112-20-128 4 C-150 36-190 80-232 118 Z"; // back of the hand, wrist, forearm
+    const CREASES = "M-44-40 C-50-32-53-22-52-11 M-61 33 C-53 27-45 19-41 10 M-110 40 C-115 32-121 22-126 12 M-52-55 C-56-50-60-44-62-38 M-66-61 C-70-56-74-50-76-44 M-6-9 C-9-12-13-14-17-13";
     // While it plays, the moving symbols are painted on a canvas laid over the drawing: one cheap
     // paint per frame instead of hundreds of SVG updates (which was slow on phones). The SVG keeps
     // the still cluster for visitors without animation.
@@ -344,20 +352,19 @@
       }
 
       // the hands, on top
-      hands ||= { hand: new Path2D(HAND), hole: new Path2D(HOLE), paper: getComputedStyle(document.documentElement).getPropertyValue("--paper").trim() || "#fff", skin: getComputedStyle(document.documentElement).getPropertyValue("--parchment-light").trim() || "#FFE7DC", pen: getComputedStyle(document.documentElement).getPropertyValue("--ink").trim() || "#1b1a19" };
+      hands ||= { hand: new Path2D(HAND), creases: new Path2D(CREASES), paper: getComputedStyle(document.documentElement).getPropertyValue("--paper").trim() || "#fff" };
       const ha = hin * (1 - cl(out / 0.4));
       if (ha > 0.01) {
         const letGo = cl(out / 0.4) * 14; // they open away as they let go
         for (const [x, flip] of [[xl - letGo, 1], [xr + letGo, -1]]) {
           ctx.setTransform(m * hs * flip, 0, 0, m * hs, m * x, m * (hy + letGo * 0.6));
-          // the wrists fade out toward the bottom instead of ending in a hard edge
-          const fade = (c) => { const g = ctx.createLinearGradient(0, 40, 0, 128); g.addColorStop(0, c); g.addColorStop(1, c.length === 7 ? c + "00" : "rgba(0,0,0,0)"); return g; };
-          ctx.globalAlpha = ha; ctx.lineWidth = 1.3 / hs; ctx.strokeStyle = fade(hands.pen);
-          ctx.fillStyle = fade(hands.skin); ctx.fill(hands.hand); ctx.stroke(hands.hand);
-          ctx.strokeStyle = hands.pen;
-          ctx.fillStyle = hands.paper; ctx.fill(hands.hole); ctx.stroke(hands.hole);
+          // the forearm fades out along its length instead of ending in a hard edge
+          const fade = (c) => { const g = ctx.createLinearGradient(-130, 62, -212, 134); g.addColorStop(0, c); g.addColorStop(1, c + "00"); return g; };
+          ctx.globalAlpha = ha;
+          ctx.fillStyle = fade("#F2B59C"); ctx.fill(hands.hand, "evenodd");
+          ctx.strokeStyle = fade("#B5694D"); ctx.lineWidth = 1.5; ctx.lineCap = "round"; ctx.stroke(hands.creases);
         }
-        ctx.fillStyle = ink;
+        ctx.fillStyle = ink; ctx.strokeStyle = ink;
       }
       ctx.globalAlpha = 1;
     };
