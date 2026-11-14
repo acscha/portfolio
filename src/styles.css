@@ -1,5 +1,5 @@
 /* Corinna Schares, portfolio.
-   White page, an editorial serif, thin pen sketches on pastel discs, one coral accent,
+   White page, an editorial serif, thin pen sketches, one coral accent used sparingly,
    and monospace for the data. */
 
 :root {
@@ -76,14 +76,13 @@ ul { margin: 0; }
 
 /* placeholders: impossible to miss, easy to grep */
 mark.ph {
-  background: var(--p-butter);
-  color: var(--ink);
+  background: var(--paper-deep);
+  color: var(--ink-soft);
   font-family: var(--mono);
   font-size: 0.8em;
   font-weight: 500;
   padding: 0.05em 0.3em;
   border-radius: 3px;
-  outline: 1px dashed rgba(160, 110, 30, 0.6);
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
@@ -419,10 +418,10 @@ html .road__svg .r-trav[style*="opacity: 1"] { transition: none; }
 @media (min-width: 1000px) { .cards { grid-template-columns: repeat(3, 1fr); } }
 .card {
   position: relative; display: flex; flex-direction: column; gap: 10px;
-  border: 0; border-radius: 20px; padding: 20px 22px 22px; background: var(--p-lilac);
+  border: 1px solid var(--hair); border-radius: 14px; padding: 20px 22px 22px; background: var(--paper);
   transition: transform 0.18s ease;
 }
-.card:hover { transform: translateY(-2px); }
+.card:hover { border-color: var(--ink); }
 .card__shot { aspect-ratio: 16 / 10; width: 100%; border-radius: 4px; object-fit: cover; }
 /* no screenshot yet: a figure plate, like an atlas plate, on survey paper */
 .plate {
@@ -632,32 +631,47 @@ html.m-road .road__svg .r-print.is-on ellipse { animation: step 0.35s cubic-bezi
 .vroad.is-gone .vroad__prints { opacity: 0; }
 
 /* ---------- the editorial look: white page, pastel accents, a little whimsy ---------- */
-.card:nth-child(3n+2) { background: var(--p-sky); }
-.card:nth-child(3n) { background: var(--p-butter); }
-.plate { background-color: #fff; border: 0; border-radius: 14px; }
+.plate { background: var(--paper-deep); border: 0; border-radius: 10px; }
 @media (min-width: 860px) { .cards--one .card { padding: 26px; } }
 .tags li { border-color: transparent; background: var(--paper-deep); color: var(--ink); }
-.card .tags li { background: rgba(255, 255, 255, 0.7); }
+.card .tags li { background: var(--paper-deep); }
 .panel { border: 0; border-radius: 22px; box-shadow: 0 40px 80px -30px rgba(27, 26, 25, 0.35); }
 .post { border-left-color: var(--accent); }
 /* highlighter on "messy data", like a marked-up proof */
-.hl { background: linear-gradient(transparent 12%, var(--p-sky) 12%, var(--p-sky) 92%, transparent 92%); padding: 0 0.12em; margin: 0 -0.12em; border-radius: 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.hl { background: none; padding: 0; margin: 0; border-radius: 0; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .navword { font-style: italic; }
-/* each city sketch sits on its own pastel disc */
-.stop .sky { background: radial-gradient(circle at var(--disc-x, 26%) 56%, var(--disc, var(--p-peach)) 0 var(--disc-r, 21%), transparent calc(var(--disc-r, 21%) + 0.4%)); }
-.stop:nth-child(7n+2) .sky { --disc: var(--p-lilac); --disc-x: 62%; }
-.stop:nth-child(7n+3) .sky { --disc: var(--p-sky); }
-.stop:nth-child(7n+4) .sky { --disc: var(--p-butter); --disc-x: 70%; }
-.stop:nth-child(7n+5) .sky { --disc: var(--p-mint); --disc-x: 40%; }
-.stop:nth-child(7n+6) .sky { --disc: var(--p-rose); --disc-x: 55%; }
-.stop:nth-child(7n) .sky { --disc: var(--p-butter); --disc-x: 30%; }
-.sky--post { --disc-r: 15%; }
-.writing__village .sky { background: radial-gradient(circle at 50% 50%, var(--p-mint) 0 24%, transparent 24.4%); }
-.sky .post__board { fill: #fff; }
-html.m-road .stop .sky { background-size: 0 0; background-repeat: no-repeat; background-position: var(--disc-x, 26%) 56%; }
-html.m-road .stop.is-reached .sky { background-size: 100% 100%; transition: background-size 0.7s cubic-bezier(.3,1.4,.5,1); }
 .stats dd { font: 400 1.7rem/1.1 var(--serif); }
 .sign__flag { letter-spacing: 0.08em; }
 .contact__list a { font-size: clamp(1.3rem, 3.4vw, 1.9rem); }
 .section { padding-block: 40px; }
 .card__cta { color: var(--ink); } /* coral on a pastel card fails contrast */
+
+/* ---------- calm, confident minimalism ---------- */
+/* more air between sections, fewer decorations */
+.section { padding-block: 64px; }
+@media (max-width: 859px) { .section { padding-block: 44px; } }
+.section__head { margin-bottom: 40px; }
+/* the little dotted squiggles between sections go; the road itself is the only line */
+.trail:not(.trail--linked) svg { display: none; }
+.trail:not(.trail--linked) { height: 24px; }
+/* labels above headings: small, quiet, ink not coral */
+.eyebrow { font-size: 0.95rem; color: var(--ink-soft); }
+/* the data annotations recede */
+.leg { opacity: 0.75; }
+.leg span:first-child { color: var(--ink-soft); }
+.survey__key { opacity: 0.8; }
+.stats { border-top: 0; padding-top: 0; gap: 14px 44px; }
+.stats dt { letter-spacing: 0.06em; }
+.tags li { background: transparent; border: 1px solid var(--hair); color: var(--ink-soft); }
+.sign__cue { color: var(--ink-soft); font-weight: 400; }
+.sign:hover .sign__cue { color: var(--accent); }
+.sign__flag { color: var(--ink-soft); }
+.hero__langs { opacity: 0.8; }
+/* one accent, used sparingly: the route, the plane, "navigate", and hovers */
+a:hover { color: var(--accent); }
+.post { border-left-color: var(--hair); }
+.btn--primary:hover { background: var(--ink); border-color: var(--ink); opacity: 0.86; }
+/* signposts: white boards, pen outline */
+.sky .post__board { fill: var(--paper); }
+/* no decorative marks or survey ticks beside the road: just the line */
+.road__svg .r-mark, .road__svg .r-tick, .road__svg image { display: none; }
