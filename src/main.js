@@ -277,7 +277,7 @@
       if (!run) measure();
       if (!v) return null;
       const p = v.road.getPointAtLength(L), m = v.getScreenCTM();
-      return { x: m.a * p.x + m.c * p.y + m.e, y: m.b * p.x + m.d * p.y + m.f, len: L * sc };
+      return { x: m.a * p.x + m.c * p.y + m.e, y: m.b * p.x + m.d * p.y + m.f, len: L * sc, per: 9 + 0.01 * sc }; // per: the exact dot spacing on screen (9px gap + the 0.01 dash)
     };
     let hands = null;
     const frame = (t) => {
@@ -689,7 +689,7 @@
       // the route, measured once: a dot every 9px (the plane's contrail is drawn from these)
       const ml = (linkLen = tLink.len);
       const pts9 = [];
-      const phase = (9 - (ex.len % 9)) % 9; // the first-screen line's last dot is ex.len % 9 before the join
+      const per = ex.per || 9, phase = (per - (ex.len % per)) % per; // the first-screen line's last dot is ex.len % per before the join
       for (let s = phase; s <= ml; s += 9) pts9.push(tLink.at(s));
       // the contrail: a short chain of dots behind the plane, fading out further back
       const TRAIL = desktop ? 340 : 230, K = 130; // enough dots for the long tail just after take-off
@@ -699,7 +699,7 @@
       const top = box.top + scrollY, flyingNow = (f) => f < 1 && (f > 0.001 || flying); // visible from the instant of take-off
       // tl: where the tail is, in px along this path (negative while it is still on the first screen)
       setLink = (f, tl) => {
-        const s0 = ml * f, i0 = Math.floor((s0 - phase) / 9) - 1; // start one dot behind the plane's tail
+        const s0 = ml * f, i0 = Math.floor((s0 - phase) / 9); // dots run right up under the plane, so there is never a gap behind it
         if (tl === undefined) tl = s0 - TRAIL;
         trail.forEach((c, j) => {
           const i = i0 - j, q = pts9[i], d = phase + i * 9 - tl;

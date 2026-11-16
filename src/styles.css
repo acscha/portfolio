@@ -553,7 +553,7 @@ html.m-road .road__svg .r-print { opacity: 0; transition: opacity 0.25s ease; }
 html.m-road .road__svg .r-print.is-on { opacity: 1; }
 html.m-road .road__svg .r-print.is-on ellipse { animation: step 0.35s cubic-bezier(.3,1.5,.5,1) both; }
 @keyframes step { from { transform: scale(0.3); } to { transform: scale(1); } }
-.road-link .r-plane { fill: var(--burgundy); transition: opacity 0.3s ease; }
+.road-link .r-plane { fill: var(--burgundy); } /* no fade: it is there the instant the dotted line forms */
 
 /* the plane loops around these words, so the heading box hugs them */
 #about-title { width: fit-content; height: fit-content; align-self: start; }
@@ -675,3 +675,5 @@ a:hover { color: var(--accent); }
 .sky .post__board { fill: var(--paper); }
 /* no decorative marks or survey ticks beside the road: just the line */
 .road__svg .r-mark, .road__svg .r-tick, .road__svg image { display: none; }
+/* the white outline round the lines was there to break the old grid; without a grid it only clips the plane */
+.thread__halo, .road-link .r-halo { display: none !important; }
