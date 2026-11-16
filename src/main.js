@@ -144,21 +144,27 @@
     // the moment they scroll, tap or press a key; the plane itself always flies at the same pace
     let follow = from < 40 && to > from + 40;
     const D = Math.min(10, Math.max(7, linkLen / 320)); // seconds: about 320px of trail a second
-    let t0 = 0, y = from, handed = false;
+    let t0 = 0, y = from, handed = false, last = 0, tail = 0;
+    // One continuous line: the plane takes off at once from the end of the first-screen line, and
+    // the line's far end follows it (quicker than the plane) until only a short contrail is left.
+    const ex0 = thread.exit && thread.exit(), heroPx = ex0 ? ex0.len : 0;
+    const cruise = linkLen / (D * (1 - 0.15 / 2)), TRAILPX = innerWidth >= 820 ? 340 : 230;
     const quit = () => { follow = false; };
     const evs = ["wheel", "touchstart", "keydown", "mousedown"];
     evs.forEach((e) => window.addEventListener(e, quit, { passive: true, once: true }));
-    const REEL = 1.6; // seconds: the hero line reels in toward its far end before the plane takes off
     const tick = (now) => {
       t0 ||= now;
-      const r = (now - t0) / 1000;
-      if (r < REEL) { thread.retract && thread.retract(io(r / REEL)); return requestAnimationFrame(tick); }
-      thread.retract && thread.retract(1);
-      const k = cl((r - REEL) / D);
+      const r = (now - t0) / 1000, dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
+      last = now;
+      const k = cl(r / D);
       // ease in, then cruise at a steady speed into the road (no stopping: the road plane carries on at this speed)
       const A = 0.15, fk = k < A ? (k * k) / (2 * A) / (1 - A / 2) : (k - A / 2) / (1 - A / 2);
       linkF = Math.max(linkF, fk);
-      const tip = setLink(linkF);
+      // the tail: distance along (first-screen line + flight path); it gains on the plane, easing in
+      const head = heroPx + linkF * linkLen;
+      tail = Math.max(tail, Math.min(tail + cruise * 2.4 * Math.min(1, r / 0.8) * dt, head - TRAILPX));
+      thread.retract && thread.retract(heroPx ? cl(tail / heroPx) : 1);
+      const tip = setLink(linkF, tail - heroPx);
       if (follow) {
         // keep the plane a little above the middle of the screen; never scroll back up
         const want = linkF >= 1 ? to : Math.min(to, Math.max(from, tip ? tip - innerHeight * 0.45 : y));
@@ -187,7 +193,7 @@
     // The sequence (seconds): a turning ball of tangled thread with the data strung along it; two
     // hands take the loose ends and pull it out straight; a single file of 0s and 1s dances along
     // the thread; the digits settle into the dots of the dotted line (which the plane then follows).
-    const T3 = 2.2, T4 = 3.1, T5 = 5.7, TD = 6.7, T6 = 7.9;
+    const T3 = 2.2, T4 = 3.1, T5 = 5.7, TD = 6.2, T6 = 7.3;
     const NY = 900; // points along the yarn
     let v = null, run = 0, t0 = 0, bits = [], L = 0, sc = 1, yarn = [], line = [];
     // turn a point of the unit ball by the spin angle, then lean it toward the viewer
@@ -684,18 +690,20 @@
       const pts9 = [];
       for (let s = 0; s <= ml; s += 9) pts9.push(tLink.at(s));
       // the contrail: a short chain of dots behind the plane, fading out further back
-      const TRAIL = desktop ? 340 : 230, K = Math.ceil(TRAIL / 9) + 1;
+      const TRAIL = desktop ? 340 : 230, K = 130; // enough dots for the long tail just after take-off
       const trail = Array.from({ length: K }, () => el("circle", { class: "r-dot", r: 1.6, cx: -99, cy: -99 }, lg));
       // a little plane flies at the head of it
       const plane = el("path", { class: "r-plane", d: "M11 0 L4 -1.5 L-1 -9 L-3.6 -9 L-0.6 -1.7 L-6.2 -1.5 L-8.6 -4.6 L-10.2 -4.6 L-8.8 0 L-10.2 4.6 L-8.6 4.6 L-6.2 1.5 L-0.6 1.7 L-3.6 9 L-1 9 L4 1.5 Z" }, lg);
-      const top = box.top + scrollY, flyingNow = (f) => f > 0.001 && f < 1;
-      setLink = (f) => {
+      const top = box.top + scrollY, flyingNow = (f) => f < 1 && (f > 0.001 || flying); // visible from the instant of take-off
+      // tl: where the tail is, in px along this path (negative while it is still on the first screen)
+      setLink = (f, tl) => {
         const s0 = ml * f, i0 = Math.floor(s0 / 9) - 1; // start one dot behind the plane's tail
+        if (tl === undefined) tl = s0 - TRAIL;
         trail.forEach((c, j) => {
-          const i = i0 - j, q = pts9[i];
-          if (!flyingNow(f) || !q) return c.setAttribute("opacity", "0");
+          const i = i0 - j, q = pts9[i], d = i * 9 - tl;
+          if (!flyingNow(f) || !q || d <= 0) return c.setAttribute("opacity", "0");
           c.setAttribute("cx", q.x.toFixed(1)); c.setAttribute("cy", q.y.toFixed(1));
-          c.setAttribute("opacity", Math.max(0, 1 - (s0 - i * 9) / TRAIL).toFixed(2));
+          c.setAttribute("opacity", Math.min(1, d / (TRAIL * 0.85)).toFixed(2)); // solid near the plane, fading toward the tail
         });
         const p = tLink.at(s0), q = tLink.at(s0 + 2);
         plane.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${((Math.atan2(q.y - p.y, q.x - p.x) * 180) / Math.PI).toFixed(1)}) scale(${desktop ? 1.7 : 1.4})`);
