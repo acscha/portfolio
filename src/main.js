@@ -619,6 +619,7 @@
       pts.push({ x: ex.x - box.left, y: ex.y - box.top });
       // narrow screens: stay in the right margin past the hero text, then cross over to the left
       if (!desktop) pts.push({ x: ex.x - box.left, y: rel("top").b - 30 });
+      else pts.push({ x: ex.x - box.left - 8, y: ex.y - box.top + 50 }, { x: ex.x - box.left - 70, y: ex.y - box.top + 130 }); // carry on down, then a wide turn
       // one wide loop around the "About me" heading. It comes in on the right side already
       // heading down and goes round clockwise. Wide screens: once round, out on the right side,
       // heading down. Narrow: a quarter more, out at the bottom heading left, onto the left-edge line.
@@ -688,7 +689,8 @@
       // the route, measured once: a dot every 9px (the plane's contrail is drawn from these)
       const ml = (linkLen = tLink.len);
       const pts9 = [];
-      for (let s = 0; s <= ml; s += 9) pts9.push(tLink.at(s));
+      const phase = (9 - (ex.len % 9)) % 9; // the first-screen line's last dot is ex.len % 9 before the join
+      for (let s = phase; s <= ml; s += 9) pts9.push(tLink.at(s));
       // the contrail: a short chain of dots behind the plane, fading out further back
       const TRAIL = desktop ? 340 : 230, K = 130; // enough dots for the long tail just after take-off
       const trail = Array.from({ length: K }, () => el("circle", { class: "r-dot", r: 1.6, cx: -99, cy: -99 }, lg));
@@ -697,10 +699,10 @@
       const top = box.top + scrollY, flyingNow = (f) => f < 1 && (f > 0.001 || flying); // visible from the instant of take-off
       // tl: where the tail is, in px along this path (negative while it is still on the first screen)
       setLink = (f, tl) => {
-        const s0 = ml * f, i0 = Math.floor(s0 / 9) - 1; // start one dot behind the plane's tail
+        const s0 = ml * f, i0 = Math.floor((s0 - phase) / 9) - 1; // start one dot behind the plane's tail
         if (tl === undefined) tl = s0 - TRAIL;
         trail.forEach((c, j) => {
-          const i = i0 - j, q = pts9[i], d = i * 9 - tl;
+          const i = i0 - j, q = pts9[i], d = phase + i * 9 - tl;
           if (!flyingNow(f) || !q || d <= 0) return c.setAttribute("opacity", "0");
           c.setAttribute("cx", q.x.toFixed(1)); c.setAttribute("cy", q.y.toFixed(1));
           c.setAttribute("opacity", Math.min(1, d / (TRAIL * 0.85)).toFixed(2)); // solid near the plane, fading toward the tail
@@ -818,7 +820,8 @@
   function paint() {
     if (!mask) return;
     mask.style.strokeDashoffset = String(length * (1 - shown));
-    pinAt.forEach(({ f, el }) => el && shown >= f - 0.004 && el.classList.add("has-road"));
+    // the plane reaching a stop pops in its marker and starts its skyline drawing
+    pinAt.forEach(({ f, el }) => el && shown >= f - 0.004 && el.classList.add("has-road", "is-reached"));
     prints.forEach((p) => shown >= p.f && p.el.classList.add("is-on")); // each step lands as the road reaches it
     if (traveler && roadPath) {
       const p = roadPath.at(length * shown);
@@ -834,7 +837,8 @@
     const dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0.016;
     lastT = now;
     const gap = drawn - shown, behind = gap * length;
-    const speed = behind > window.innerHeight * 1.2 ? 1100 : cruise; // px a second
+    // the plane keeps pace with scrolling: cruising speed when it is close, faster the further it is behind
+    const speed = Math.max(cruise, Math.min(1600, behind * 2.4)); // px a second
     const max = (speed * dt) / Math.max(1, length);
     // steady speed; in the last 60px before where it is heading it slows to a gentle stop
     // (that is where it waits for the visitor to scroll on)
@@ -855,7 +859,7 @@
     }
     // draw the road down to a line just below the bottom of the screen, wherever that falls on it
     const r = survey.getBoundingClientRect();
-    const lineY = window.innerHeight * 0.92 - r.top;
+    const lineY = window.innerHeight * 0.7 - r.top; // the plane flies to about two thirds of the way down the screen
     let lo = 0, hi = depth.length - 1;
     while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (depth[mid] <= lineY) lo = mid; else hi = mid - 1; }
     const f = depth.length ? (depth[lo] <= lineY ? (lo + 1) / depth.length : 0) : 0;
@@ -867,14 +871,15 @@
   if ("IntersectionObserver" in window) {
     // watch the sketch itself, and start when it is about a third of the way up the screen,
     // so every city draws in front of you rather than at (or below) the bottom edge
-    const seen = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.closest(".stop").classList.add("is-reached"); seen.unobserve(e.target); } }), { rootMargin: "0px 0px -25% 0px" });
+    // safety net only: if a sketch gets to the top third of the screen before the plane has reached it, draw it anyway
+    const seen = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.closest(".stop").classList.add("is-reached"); seen.unobserve(e.target); } }), { rootMargin: "0px 0px -68% 0px" });
     survey.querySelectorAll(".stop .sky").forEach((sk) => seen.observe(sk));
   } else survey.querySelectorAll(".stop").forEach((st) => st.classList.add("is-reached", "has-road"));
 
   // Belt and braces: the observer above can miss a city when the page is moved by script (the
   // plane's auto-scroll), so on every scroll also check each unreached sketch's position directly.
   const reachCheck = () => {
-    const line = window.innerHeight * 0.75;
+    const line = window.innerHeight * 0.32;
     survey.querySelectorAll(".stop:not(.is-reached) .sky").forEach((sk) => {
       const r = sk.getBoundingClientRect();
       if (r.height && r.top < line && r.bottom > 0) sk.closest(".stop").classList.add("is-reached");
