@@ -142,7 +142,7 @@ mark.ph {
 .hero__coords { font-size: 0.72rem; color: var(--ink-soft); letter-spacing: 0.03em; margin-bottom: 14px; }
 .hero__name { font: 400 clamp(1.7rem, 3.4vw, 2.5rem)/1.05 var(--name); letter-spacing: -0.01em; margin-bottom: 6px; }
 .hero__role { font-weight: 500; font-size: 0.95rem; color: var(--ink-soft); margin-bottom: 18px; }
-.hero__tagline { font: 400 clamp(2.1rem, 5vw, 3.7rem)/1.06 var(--serif); letter-spacing: -0.025em; max-width: 20ch; margin-bottom: 22px; text-wrap: balance; }
+.hero__tagline { font: 400 clamp(2.1rem, 5vw, 3.7rem)/1.06 var(--serif); letter-spacing: -0.025em; max-width: 20ch; margin-bottom: 0.95em; text-wrap: balance; }
 .hero__pos { font-size: 1.08rem; line-height: 1.55; max-width: 40ch; margin-bottom: 14px; }
 .hero__ctas { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .hero__langs { font-size: 0.74rem; color: var(--ink-soft); letter-spacing: 0.05em; }
@@ -562,21 +562,29 @@ html.m-road .road__svg .r-print.is-on ellipse { animation: step 0.35s cubic-bezi
 .road-link { transition: opacity 1.4s ease; }
 .road-link.is-gone { opacity: 0; }
 
-/* "navigate" in the tagline: scattered letters settle into line, then a dotted route draws in */
+/* "navigate" in the tagline: a tiny plane flies a dotted route under the word (with one loop),
+   the letters rise into place as it passes beneath them, and the plane comes to rest at the end */
 .navword { position: relative; display: inline-block; white-space: nowrap; color: var(--burgundy); }
 .navword__letters span { display: inline-block; }
-@media (prefers-reduced-motion: no-preference) {
-  /* scattered until the hero plays (JavaScript adds .is-go); without JavaScript it just shows */
-  html.m-enter .navword:not(.is-go) .navword__letters span { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0.35; }
-  html.m-enter .navword:not(.is-go) .navword__route { clip-path: inset(0 100% 0 0); }
-  .navword.is-go .navword__letters span { animation: settle 0.9s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(0.15s + var(--i) * 0.08s); }
-  .navword.is-go .navword__route { animation: route 1s ease-out 0.95s both; }
+.navword__route { position: absolute; left: -2%; width: 112%; top: 90%; height: auto; overflow: visible; pointer-events: none; }
+.navword__dots { fill: none; stroke: var(--burgundy); stroke-width: 2.8; stroke-linecap: round; stroke-dasharray: 0.01 8; }
+.navword__wipe { fill: none; stroke: #fff; stroke-width: 14; stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+.navword__plane { fill: var(--burgundy); display: none; }
+@supports (offset-path: path("M0 0 L1 1")) {
+  .navword__plane { display: inline; offset-path: var(--route); offset-distance: 100%; offset-rotate: auto; }
 }
-@keyframes settle { from { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0.35; } to { transform: none; opacity: 1; } }
-.navword__route { position: absolute; left: -2%; width: 106%; bottom: -0.32em; height: 0.36em; overflow: visible; }
-.navword__route path { fill: none; stroke: var(--burgundy); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.navword__route path:first-child { stroke-dasharray: 0.1 6.5; }
-@keyframes route { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@media (prefers-reduced-motion: no-preference) {
+  /* before it plays: the word is there but faint, no route yet (without JavaScript it simply shows) */
+  html.m-enter .navword:not(.is-go) .navword__letters span { opacity: 0.25; }
+  html.m-enter .navword:not(.is-go) .navword__wipe { stroke-dashoffset: 1; }
+  html.m-enter .navword:not(.is-go) .navword__plane { opacity: 0; }
+  .navword.is-go .navword__letters span { animation: nav-rise 0.7s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(0.2s + var(--i) * 0.13s); }
+  .navword.is-go .navword__wipe { animation: nav-wipe 1.9s cubic-bezier(.45,.05,.3,1) 0.15s both; }
+  .navword.is-go .navword__plane { animation: nav-fly 1.9s cubic-bezier(.45,.05,.3,1) 0.15s both; }
+}
+@keyframes nav-rise { from { opacity: 0.25; transform: translateY(0.16em) rotate(-5deg); } 60% { opacity: 1; transform: translateY(-0.04em) rotate(1deg); } to { opacity: 1; transform: none; } }
+@keyframes nav-wipe { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes nav-fly { from { offset-distance: 0%; opacity: 1; } to { offset-distance: 100%; opacity: 1; } }
 
 /* after the plane has left: the data has become the route, so the first screen is empty ("replay" brings it back) */
 .thread.is-idle :is(.thread__tail, .thread__tail-halo, .thread__road, .thread__road-halo, .bits) { display: none; }
@@ -677,3 +685,5 @@ a:hover { color: var(--accent); }
 .road__svg .r-mark, .road__svg .r-tick, .road__svg image { display: none; }
 /* the white outline round the lines was there to break the old grid; without a grid it only clips the plane */
 .thread__halo, .road-link .r-halo { display: none !important; }
+/* the route under "navigate" needs room, so the hero gives up some top padding to keep the ball on the first screen */
+@media (min-width: 860px) { .hero { padding-block: 8px 12px; align-content: start; } .hero__coords { margin-bottom: 8px; } }
