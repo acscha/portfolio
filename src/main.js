@@ -131,9 +131,14 @@
   // with reduced motion there is no flight and no trail.
   let linkF = TH && !reduce.matches ? 0 : 1, setLink = () => {}, linkLen = 0, linkGone = !TH || reduce.matches;
   let flying = false;
+  // skipIntro: the visitor has gone on ahead (scrolled or jumped to the road) while the intro is
+  // still playing, so it wraps up at once and the road opens. tookOver: they have touched the page.
+  let skipIntro = () => {}, tookOver = false;
+  ["wheel", "touchstart", "keydown", "mousedown"].forEach((e) => window.addEventListener(e, () => { tookOver = true; }, { passive: true }));
   function windDown() {
     if (flying) return;
     flying = true;
+    tookOver = false; // only what the visitor does from here on counts as going on ahead
     linkF = 0; linkGone = false;
     const layer0 = document.querySelector(".road-link");
     if (layer0) layer0.classList.remove("is-gone");
@@ -404,7 +409,7 @@
       placeCanvas();
       v.mask.style.strokeDasharray = `${L} ${L}`;
       v.mask.style.strokeDashoffset = String(L);
-      TH.classList.remove("is-done", "is-idle");
+      TH.classList.remove("is-done", "is-idle", "is-rest");
       document.documentElement.classList.add("intro-running");
       goNav(user === true);
       TH.classList.add("is-live");
@@ -412,6 +417,28 @@
       t0 = performance.now();
       run = requestAnimationFrame(step);
     };
+    skipIntro = () => {
+      if (flying) { linkF = 1; return; } // the flight's own loop lands the plane on its next frame
+      if (!run) return;
+      cancelAnimationFrame(run);
+      run = 0;
+      TH.classList.remove("is-live");
+      if (ctx) ctx.clearRect(0, 0, cv.width, cv.height);
+      replay.hidden = false;
+      linkF = 1; linkGone = true;
+      const layer = document.querySelector(".road-link");
+      if (layer) layer.classList.add("is-gone");
+      thread.idle();
+      document.documentElement.classList.remove("intro-running");
+      document.dispatchEvent(new CustomEvent("plane:landed", { detail: {} }));
+    };
+    // once the plane has gone and the first screen has scrolled away, the still cluster comes back,
+    // so a visitor who scrolls back up does not find an empty space
+    let heroOn = true;
+    const rest = () => { if (!heroOn && TH.classList.contains("is-idle")) { TH.classList.remove("is-idle"); TH.classList.add("is-rest"); } };
+    if ("IntersectionObserver" in window) new IntersectionObserver((e) => { heroOn = e[0].isIntersecting; rest(); }).observe(TH);
+    const idle0 = thread.idle;
+    thread.idle = () => { idle0(); rest(); };
     TH.addEventListener("click", () => play(true));
     if (!reduce.matches) {
       // start once fonts have settled, the tab is visible and the drawing is on screen
@@ -581,6 +608,7 @@
   }
 
   function drawRoad() {
+    if (!survey) return; // project pages have no road
     // Map view measures from the survey; Ledger view only needs the stretch down to the table.
     const o = survey.offsetParent ? survey : document.querySelector(".road__ledger");
     if (!o || !o.offsetParent) return;
@@ -854,7 +882,8 @@
     // running (the visitor arrived further down, or it never started), it opens straight away.
     if (!roadOpen) {
       const intro = document.documentElement.classList.contains("intro-running");
-      if (intro || survey.getBoundingClientRect().top > window.innerHeight) return;
+      if (survey.getBoundingClientRect().top > window.innerHeight) return;
+      if (intro) { if (tookOver) skipIntro(); return; } // skipIntro lands the plane, which opens the road
       roadOpen = true;
     }
     // draw the road down to a line just below the bottom of the screen, wherever that falls on it
