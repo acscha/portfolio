@@ -382,7 +382,7 @@
       ctx.globalAlpha = 1;
     };
     // the line reels in from its start toward the far end (k: 0 to 1)
-    thread.retract = (k) => { if (!v) return; v.mask.style.strokeDasharray = `${L} ${L + 40}`; v.mask.style.strokeDashoffset = String(-(L * k).toFixed(1)); };
+    thread.retract = (k) => { if (!v || TH.classList.contains("is-rest")) return; v.mask.style.strokeDasharray = `${L} ${L + 40}`; v.mask.style.strokeDashoffset = String(-(L * k).toFixed(1)); };
     thread.idle = () => { TH.classList.remove("is-done"); TH.classList.add("is-idle"); if (v) v.mask.style.strokeDasharray = `${L} ${L}`; };
     const navword = document.querySelector(".navword");
     // "navigate" plays once with the cluster (or after 2.5s if the cluster is not on screen yet),
@@ -432,10 +432,10 @@
       document.documentElement.classList.remove("intro-running");
       document.dispatchEvent(new CustomEvent("plane:landed", { detail: {} }));
     };
-    // once the plane has gone and the first screen has scrolled away, the still cluster comes back,
-    // so a visitor who scrolls back up does not find an empty space
+    // once the plane has gone and the first screen has scrolled away, the finished dotted line
+    // comes back (what the data became), so a visitor who scrolls back up does not find an empty space
     let heroOn = true;
-    const rest = () => { if (!heroOn && TH.classList.contains("is-idle")) { TH.classList.remove("is-idle"); TH.classList.add("is-rest"); } };
+    const rest = () => { if (!heroOn && TH.classList.contains("is-idle")) { TH.classList.remove("is-idle"); TH.classList.add("is-rest"); if (v) { v.mask.style.strokeDasharray = `${L} ${L}`; v.mask.style.strokeDashoffset = "0"; } } };
     if ("IntersectionObserver" in window) new IntersectionObserver((e) => { heroOn = e[0].isIntersecting; rest(); }).observe(TH);
     const idle0 = thread.idle;
     thread.idle = () => { idle0(); rest(); };

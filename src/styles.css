@@ -593,8 +593,9 @@ html.m-road .road__svg .r-print.is-on ellipse { animation: step 0.35s cubic-bezi
 @media (prefers-reduced-motion: no-preference) {
   html.m-enter .thread:not(.is-live):not(.is-done) :is(.thread__tail, .thread__tail-halo) { display: none; }
 }
-/* ...until the first screen has scrolled out of sight: then the still cluster and its line come back */
-html.m-enter .thread.is-rest:not(.is-live):not(.is-done) :is(.thread__tail, .thread__tail-halo) { display: inline; }
+/* ...until the first screen has scrolled out of sight: then the finished dotted line is back, without the cluster */
+.thread.is-rest :is(.thread__road, .thread__road-halo) { display: inline; }
+.thread.is-rest :is(.thread__tail, .thread__tail-halo, .bits) { display: none; }
 .road-link .r-dot { fill: var(--burgundy); }
 
 /* while the intro plays, the moving symbols are painted on a canvas over the drawing */
