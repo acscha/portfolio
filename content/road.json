@@ -1,5 +1,11 @@
 {
-  "_readme": "Edit this file to change the road, the stats strip and the ledger. Dates are YYYY or YYYY-MM, or \"present\". Anything in [BRACKETS] shows on the site as a highlighted placeholder. kind is \"job\" (full sign) or \"life\" (lighter sign: studied or lived). lat/lon are city-center coordinates and drive every distance on the page. highlights are the short lines on the map; details are the full list shown when a stop is opened. Set \"walk\": true on a stop to draw the leg into it as footprints instead of dots.",
+  "_readme": "Edit this file to change the road, the stats strip and the ledger. results are the three or four numbers in the strip under the heading (value, label, and a short note saying where). headline is the one result shown under a role on the map, without opening the stop. Dates are YYYY or YYYY-MM, or \"present\". Anything in [BRACKETS] shows on the site as a highlighted placeholder. kind is \"job\" (full sign) or \"life\" (lighter sign: studied or lived). lat/lon are city-center coordinates and drive every distance on the page. highlights are the short lines on the map; details are the full list shown when a stop is opened. Set \"walk\": true on a stop to draw the leg into it as footprints instead of dots.",
+  "results": [
+    { "value": "+35%", "label": "SMB revenue", "note": "PayPal and Klarna launch, Pinterest" },
+    { "value": "10x", "label": "campaign completion", "note": "in-product guidance, Pinterest" },
+    { "value": "+22%", "label": "daily active users", "note": "navigation overhaul, Impact.com" },
+    { "value": "70%", "label": "of new airline AI use cases", "note": "build on my data foundations, Amadeus" }
+  ],
   "stops": [
     {
       "id": "los-angeles",
@@ -41,6 +47,7 @@
         {
           "title": "Technical Services Manager and Product Specialist",
           "company": "Glassdoor",
+          "headline": "One SQL report found misallocated products and saved over $3M",
           "from": "2016-09",
           "to": "2018-12",
           "type": "scale-up",
@@ -57,6 +64,7 @@
         },
         {
           "title": "Product Operations Manager, Shopping and Ad Formats",
+          "headline": "Built a billing tool that saves $1M a year in vendor costs",
           "company": "Pinterest",
           "from": "2018-12",
           "to": "2019-11",
@@ -87,6 +95,7 @@
       "roles": [
         {
           "title": "Product Lead, Ads Interfaces and Payments",
+          "headline": "Launched PayPal and Klarna for international expansion: SMB revenue up 35%",
           "company": "Pinterest",
           "from": "2019-11",
           "to": "2022-07",
@@ -120,6 +129,7 @@
       "roles": [
         {
           "title": "Head of Product",
+          "headline": "Search and recommendations for publishers: product discovery up 25%, affiliate revenue up 12%",
           "company": "Impact.com (Trackonomics)",
           "from": "2022-07",
           "to": "2023-09",
@@ -168,6 +178,7 @@
       "roles": [
         {
           "title": "Principal Product Manager, Digital Data & AI Readiness",
+          "headline": "70% of new airline AI use cases now build on the data foundations I defined, up from under 15%",
           "company": "Amadeus",
           "from": "2024-12",
           "to": "present",

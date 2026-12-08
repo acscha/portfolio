@@ -689,3 +689,14 @@ a:hover { color: var(--accent); }
 .thread__halo, .road-link .r-halo { display: none !important; }
 /* the route under "navigate" needs room, so the hero gives up some top padding to keep the ball on the first screen */
 @media (min-width: 860px) { .hero { padding-block: 8px 12px; align-content: start; } .hero__coords { margin-bottom: 8px; } }
+
+/* results strip under "The road so far": a big number, what it measures, and where */
+.stats--results { gap: 20px 40px; }
+.stats--results div { max-width: 15rem; }
+@media (min-width: 860px) { .stats--results { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 28px; max-width: 52rem; } }
+.stats--results dd { color: var(--burgundy); }
+.stats--results dt { font: 500 0.9rem/1.35 var(--sans); text-transform: none; letter-spacing: 0; color: var(--ink); margin-top: 4px; }
+.stats__note { display: block; font: 0.66rem/1.5 var(--mono); color: var(--ink-soft); }
+@media (max-width: 639px) { .stats--results { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 20px; } }
+/* the one result shown under a role on the map */
+.role .role__win { margin-top: 8px; padding-left: 10px; border-left: 2px solid var(--burgundy); font-size: 0.86rem; line-height: 1.4; max-width: 34ch; }

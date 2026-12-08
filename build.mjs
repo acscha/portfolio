@@ -126,6 +126,16 @@ const stats = [
   [`${fmtInt(totalKm)} km`, "of road"],
 ];
 
+// The strip under "The road so far": results from content/road.json if there are any, otherwise the road's own measurements.
+const results = (road.results || []).filter((r) => r && r.value);
+const statsHtml = results.length
+  ? `<dl class="stats stats--results" aria-label="Results along the way">
+          ${results.map((r) => `<div><dt>${ph(r.label || "")}${r.note ? ` <span class="stats__note">${ph(r.note)}</span>` : ""}</dt><dd>${ph(r.value)}</dd></div>`).join("")}
+        </dl>`
+  : `<dl class="stats mono" aria-label="The road, measured">
+          ${stats.map(([n, l]) => `<div><dt>${l}</dt><dd>${n}</dd></div>`).join("")}
+        </dl>`;
+
 const cvExists = fs.existsSync(path.join(ROOT, site.cvFile));
 if (!cvExists) warnings.push(`CV not found at ${site.cvFile}. The Download CV buttons point there.`);
 
@@ -321,6 +331,7 @@ function renderRoad(prefix) {
             <p class="role__title">${ph(r.title)}</p>
             <p class="role__co">${ph(r.company)} <span class="mono">${span(r.from, r.to)}</span></p>
             <ul class="tags" aria-label="Company type and industry"><li>${ph(r.type || "[ADD TYPE]")}</li><li>${ph(r.industry || "[ADD INDUSTRY]")}</li></ul>
+            ${r.headline ? `<p class="role__win">${ph(r.headline)}</p>` : ""}
           </div>`;
         })
         .join("");
@@ -382,9 +393,7 @@ function renderRoad(prefix) {
             <button type="button" data-view="ledger" aria-pressed="false">Ledger view</button>
           </div>
         </div>
-        <dl class="stats mono" aria-label="The road, measured">
-          ${stats.map(([n, l]) => `<div><dt>${l}</dt><dd>${n}</dd></div>`).join("")}
-        </dl>
+        ${statsHtml}
         <p class="survey__key mono">Distances are great-circle, between city centers. Years are time at the earlier stop.</p>
       </header>
     </div>

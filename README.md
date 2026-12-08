@@ -7,7 +7,7 @@ A single-page portfolio with one page per project. It is plain HTML, CSS and JS,
 ```
 content/
   site.json          name, role, email, LinkedIn, CV path, site URL, Substack URL and blurb
-  road.json          every stop on the road. The map, stats strip and ledger are all built from this file
+  road.json          every stop on the road, the results strip and each role's headline result. The map and ledger are built from this file
   about.md           About section text
   projects/*.md      one file per project (front matter = card fields, body = case study)
 assets/
