@@ -235,7 +235,7 @@
     // While it plays, the moving symbols are painted on a canvas laid over the drawing: one cheap
     // paint per frame instead of hundreds of SVG updates (which was slow on phones). The SVG keeps
     // the still cluster for visitors without animation.
-    let cv = null, ctx = null, dpr = 1, font = 12, ink = "#7D1D1A";
+    let cv = null, ctx = null, dpr = 1, font = 12, ink = "#bc5861";
     const placeCanvas = () => {
       if (!v) return;
       if (!cv) { cv = document.createElement("canvas"); cv.className = "bits-canvas"; cv.setAttribute("aria-hidden", "true"); TH.appendChild(cv); ctx = cv.getContext("2d"); }
@@ -476,105 +476,14 @@
     return { len, at };
   }
 
-  // ---------- the village road: two sets of footprints, a grown-up's and a toddler's ----------
-  // They walk down from the projects to the village, landing step by step as it scrolls into view.
-  const vroad = document.querySelector(".vroad");
-  if (vroad) {
-    const NSV = "http://www.w3.org/2000/svg";
-    let steps = [], vp = 0, layer = null;
-    const shoe = (g, x, y, deg, k, cls) => {
-      const fp = document.createElementNS(NSV, "g");
-      fp.setAttribute("class", `v-print ${cls}`);
-      fp.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${deg.toFixed(1)}) scale(${k})`);
-      [[2.6, 0, 4.3, 2.3], [-4.6, 0, 2, 1.8]].forEach(([cx, cy, rx, ry]) => {
-        const e = document.createElementNS(NSV, "ellipse");
-        e.setAttribute("cx", cx); e.setAttribute("cy", cy); e.setAttribute("rx", rx); e.setAttribute("ry", ry);
-        fp.appendChild(e);
-      });
-      g.appendChild(fp);
-      return fp;
-    };
-    const lay = () => {
-      const W = vroad.clientWidth, H = vroad.clientHeight;
-      if (!W || !H) return;
-      // the route, made at this screen size: from under the projects (right) down to the village (left),
-      // swinging gently from side to side with wide, even bends
-      const pts = [], wide = W >= 700, A = wide ? Math.min(150, W * 0.11) : W * 0.16;
-      for (let k = 0; k <= 400; k++) {
-        const t = k / 400;
-        pts.push({ x: W * (0.72 - 0.6 * t) + A * Math.sin(t * (wide ? 3 : 2.5) * Math.PI), y: H * t });
-      }
-      const cum = [0];
-      for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
-      const len = cum[cum.length - 1];
-      const at = (d) => { let i = 1; while (i < cum.length - 1 && cum[i] < d) i++; const a = pts[i - 1], b = pts[i]; return { p: a, ang: Math.atan2(b.y - a.y, b.x - a.x) }; };
-      if (layer) layer.remove();
-      layer = document.createElementNS(NSV, "svg");
-      layer.setAttribute("class", "vroad__prints");
-      layer.setAttribute("viewBox", `0 0 ${W} ${H}`);
-      vroad.appendChild(layer);
-      steps = [];
-      const desk = W >= 700;
-      // a footprint every `gap` px; `off(d)` is how far to the side of the path it walks at distance d
-      const walk = (gap, k, cls, off, start) => {
-        for (let d = start, n = 0; d <= len - 4; d += gap, n++) {
-          const { p, ang } = at(d), foot = n % 2 ? 1 : -1;
-          const nx = -Math.sin(ang), ny = Math.cos(ang), o = off(d) + foot * (k > 1 ? 4.5 : 2.6);
-          const fp = shoe(layer, p.x + nx * o, p.y + ny * o, (ang * 180) / Math.PI + foot * 8, k, cls);
-          steps.push({ el: fp, d });
-        }
-      };
-      // me: a steady stride, a little sway
-      walk(desk ? 34 : 28, desk ? 1.25 : 1.05, "v-print--big", (d) => -7 + 1.5 * Math.sin(d / 90), 8);
-      // my toddler: short quick steps, drifting off to the side and back in, now and then close by
-      walk(desk ? 19 : 16, desk ? 0.72 : 0.62, "v-print--small", (d) => (desk ? 13 : 11) + (desk ? 8 : 5) * Math.sin(d / 75 + 1) + 3 * Math.sin(d / 31), 14);
-      steps.sort((a, b) => a.d - b.d);
-      walkLen = len;
-      if (done || reduce.matches) steps.forEach((s) => s.el.classList.add("is-on", "is-still"));
-    };
-    // once the path is in view, the two of us walk it: steps land in order over a few seconds
-    let walkLen = 1, done = false, started = false;
-    const go = () => {
-      if (started || reduce.matches) return;
-      started = true;
-      const T = Math.min(7, Math.max(4.5, walkLen / 220)); // seconds for the whole walk
-      let t0 = 0, i = 0;
-      const tick = (now) => {
-        t0 ||= now;
-        const reach = ((now - t0) / 1000 / T) * walkLen;
-        while (i < steps.length && steps[i].d <= reach) steps[i++].el.classList.add("is-on");
-        if (i < steps.length) requestAnimationFrame(tick); else { done = true; setTimeout(tour, 600); }
-      };
-      requestAnimationFrame(tick);
-    };
-    // ...and on arrival, a walk up the village's main street: the skyline gives way to the street view,
-    // which moves gently forward with a step-by-step bob, then back out to the skyline; the footprints fade.
-    const village = document.querySelector(".writing__village"), view = village && village.querySelector(".street__view");
-    const tour = () => {
-      if (!village || !view || reduce.matches) return;
-      village.classList.add("is-in");
-      const T = 5.2, t0 = performance.now() + 900; // let the street draw in first
-      const walkOn = (now) => {
-        const t = Math.max(0, (now - t0) / 1000), k = Math.min(1, t / T), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-        const zoom = 1 + 0.55 * e, bob = Math.sin(t * Math.PI * 3.2) * 0.7 * (1 - Math.abs(2 * k - 1) ** 3);
-        view.setAttribute("transform", `translate(0 ${bob.toFixed(2)}) translate(120 46) scale(${zoom.toFixed(4)}) translate(-120 -46)`);
-        if (k < 1) return requestAnimationFrame(walkOn);
-        // back out: the street fades, the skyline draws itself back in, the footprints go
-        village.classList.remove("is-in");
-        village.classList.add("is-back");
-        vroad.classList.add("is-gone");
-        setTimeout(() => view.removeAttribute("transform"), 1000);
-      };
-      requestAnimationFrame(walkOn);
-    };
-    if ("IntersectionObserver" in window) {
-      const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) { io.disconnect(); go(); } }, { threshold: 0.35 });
-      io.observe(vroad);
-    } else go();
-    if ("ResizeObserver" in window) new ResizeObserver(() => { if (!started || done) lay(); }).observe(vroad);
-    lay();
+  // ---------- the village: a small sun comes up over it when it scrolls into view ----------
+  const village = document.querySelector(".writing__village");
+  if (village) {
+    if ("IntersectionObserver" in window && !reduce.matches) {
+      const vo = new IntersectionObserver((e) => { if (e[0].isIntersecting) { vo.disconnect(); village.classList.add("is-up"); } }, { threshold: 0.6 });
+      vo.observe(village);
+    } else village.classList.add("is-up");
   }
-
 
   // ---------- the road ----------
   const survey = document.querySelector(".survey");

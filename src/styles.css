@@ -11,14 +11,14 @@
   --hair: rgba(27, 26, 25, 0.16);
   --grid: transparent; /* the survey grid is retired in this cleaner look */
   --line: 1.3px;
-  --accent: #D62B4B; /* coral red: links, the route, the plane, highlights */
+  --accent: #bc5861; /* dusty rose: links, the route, the plane, highlights */
   --olive: var(--ink-soft);
   --terracotta: var(--accent);
   --ochre: #c08a2d;
   --lavender: var(--accent);
   --lavender-deep: var(--accent);
   --plum: var(--ink);
-  --burgundy: #D62B4B;
+  --burgundy: #bc5861;
   --parchment-light: #FFE7DC; /* peach: the hands, signboards */
   /* pastels */
   --p-peach: #FFE7DC; --p-lilac: #E9E2F7; --p-sky: #DDEBFF; --p-butter: #FFF4C2; --p-mint: #DBF3E8; --p-rose: #FFDCE5;
@@ -281,7 +281,7 @@ img.trail__art { object-fit: contain; border: 0; }
   border-radius: 50%; background: var(--paper); border: 1.6px solid var(--burgundy);
 }
 .stop--life .stop__pin { width: 8px; height: 8px; }
-.stop--destination .stop__pin { width: 15px; height: 15px; background: var(--burgundy); box-shadow: 0 0 0 5px rgba(125, 29, 26, 0.14); }
+.stop--destination .stop__pin { width: 15px; height: 15px; background: var(--burgundy); box-shadow: 0 0 0 5px rgba(188, 88, 97, 0.14); }
 
 /* a stop: skyline, the name in a script hand, then the facts */
 .sign { position: relative; margin-left: var(--sign-x); }
@@ -388,7 +388,7 @@ html.m-road .stop.is-reached .sky circle { opacity: 1; transition: opacity 0.4s 
 html.m-road .stop__pin { transform: translate(-50%, -50%) scale(0); }
 html.m-road .stop.has-road .stop__pin { transform: translate(-50%, -50%) scale(1); transition: transform 0.45s cubic-bezier(.3,1.6,.5,1); }
 html.m-road .stop--destination.has-road .stop__pin { animation: beacon 2.6s ease-out 0.6s infinite; }
-@keyframes beacon { 0% { box-shadow: 0 0 0 0 rgba(125, 29, 26, 0.35); } 70%, 100% { box-shadow: 0 0 0 14px rgba(125, 29, 26, 0); } }
+@keyframes beacon { 0% { box-shadow: 0 0 0 0 rgba(188, 88, 97, 0.35); } 70%, 100% { box-shadow: 0 0 0 14px rgba(188, 88, 97, 0); } }
 .road__svg .r-plane { fill: var(--burgundy); stroke: none; }
 .road__svg .r-trav { transition: opacity 0.4s ease 0.2s; } /* appears at once (handover), fades out on landing in Nice */
 html .road__svg .r-trav[style*="opacity: 1"] { transition: none; }
@@ -605,41 +605,24 @@ html.m-road .road__svg .r-print.is-on ellipse { animation: step 0.35s cubic-bezi
 /* the Writing section before the feed is connected: a quiet note, not a headline */
 .post--fallback .post__title { font: 400 1rem/1.5 var(--sans); color: var(--ink-soft); }
 
-/* ---------- the village road: from the projects down to the village ---------- */
-.vroad { position: relative; height: 360px; width: min(calc(100% - 2 * var(--gutter)), var(--max)); margin: 8px auto -36px; }
-.vroad svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.vroad path { fill: none; stroke: var(--burgundy); stroke-width: 3; stroke-dasharray: 0.01 9; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-/* it draws itself in as you scroll (main.js sets --p from 0 to 1) */
-@media (max-width: 859px) { .vroad { height: 260px; margin-bottom: -20px; } }
-.writing__village { max-width: 380px; margin: 0 0 6px -4px; }
+/* ---------- the village, at the end of the road: a hand-drawn sun comes up over it and turns slowly ---------- */
+.writing__village { position: relative; max-width: 380px; margin: 0 0 6px -4px; }
 .writing__village .sky { max-width: none; }
 .writing__village .sky path, .writing__village .sky circle { stroke-width: 0.7; }
-
-/* footprints on the village road: mine, and my toddler's beside them */
-.vroad svg:first-child { visibility: hidden; } /* the route only guides the steps */
-.vroad__prints { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.v-print { fill: var(--burgundy); }
-.v-print--small { fill-opacity: 0.8; }
-.v-print ellipse { transform-box: fill-box; transform-origin: center; }
+.sun { position: absolute; left: 92.5%; top: 26%; width: 18%; aspect-ratio: 1; margin: -9% 0 0 -9%; overflow: visible; }
+.sun path { fill: none; stroke: var(--ink); stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
+.sun .sun__disc { fill: var(--p-butter); }
+.sun__rays path { stroke: var(--ochre); stroke-width: 1.4; }
+.sun__rays, .sun__face { transform-box: view-box; transform-origin: 50% 50%; }
 @media (prefers-reduced-motion: no-preference) {
-  .v-print { opacity: 0; transition: opacity 0.25s ease; }
-  .v-print.is-on { opacity: 1; }
-  .v-print.is-on:not(.is-still) ellipse { animation: step 0.4s cubic-bezier(.3,1.5,.5,1) both; }
+  .sun { opacity: 0; transform: translateY(26px) scale(0.7); transition: opacity 0.6s ease, transform 1.6s cubic-bezier(.2,.9,.3,1.2); }
+  .writing__village.is-up .sun { opacity: 1; transform: none; }
+  .writing__village.is-up .sun__rays { animation: sun-turn 48s linear infinite; }
+  .writing__village.is-up .sun__face { animation: sun-nod 7s ease-in-out 2s infinite; }
+  .sun:hover .sun__rays { animation-duration: 6s; }
 }
-
-/* ---------- the walk into the village: the skyline gives way to a view down the main street ---------- */
-.writing__village { position: relative; }
-.street { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; opacity: 0; pointer-events: none; }
-.street path { fill: none; stroke: var(--ink); stroke-width: 0.55; stroke-linecap: round; stroke-linejoin: round; }
-.street__view { transform-box: view-box; transform-origin: 50% 46%; }
-.street .street__canopy { fill: var(--paper); }
-.writing__village .sky, .street { transition: opacity 0.9s ease; }
-.writing__village.is-in .sky { opacity: 0; }
-.writing__village.is-in .street { opacity: 1; }
-.writing__village.is-in .street path { stroke-dasharray: 1 1; animation: ink 1.5s cubic-bezier(.45,.1,.3,1) both; animation-delay: calc(var(--i) * 28ms); }
-.writing__village.is-back .sky path { stroke-dasharray: 1 1; animation: ink 1.3s cubic-bezier(.45,.1,.3,1) both; animation-delay: calc(var(--i) * 50ms); }
-.vroad__prints { transition: opacity 1.4s ease; }
-.vroad.is-gone .vroad__prints { opacity: 0; }
+@keyframes sun-turn { to { transform: rotate(360deg); } }
+@keyframes sun-nod { 0%, 86%, 100% { transform: none; } 90% { transform: scaleY(0.2); } 94% { transform: rotate(-6deg); } }
 
 /* ---------- the editorial look: white page, pastel accents, a little whimsy ---------- */
 .plate { background: var(--paper-deep); border: 0; border-radius: 10px; }

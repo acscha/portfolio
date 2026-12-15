@@ -194,9 +194,8 @@ export const SKYLINES = {
     "M201 86 C 198 76, 200 66, 203 60 C 206 66, 208 76, 205 86",
     // lavender in the foreground
     "M38 88 l-2 -7 M40 88 v-8 M42 88 l2 -7 M50 88 l-2 -7 M52 88 v-8 M54 88 l2 -7 M62 88 l-2 -7 M64 88 v-8 M66 88 l2 -7",
-    // details: shutters, the bell tower arch, a sun, birds
+    // details: shutters, the bell tower arch, birds (the sun is its own drawing, laid over at 222,26: see .sun)
     "M62 70 h2 M76 62 h2 M82 62 h2 M92 54 h2 M107 46 v4 M115 46 v4 M124 36 v-3 a1.5 1.5 0 0 1 3 0 v3 M135 47 h2 M149 52 h2 M155 52 h2 M165 62 h2",
-    "M222 26 m -8 0 a 8 8 0 1 0 16 0 a 8 8 0 1 0 -16 0",
     birds([[150, 22], [162, 16, 0.7]]),
   ],
 };
