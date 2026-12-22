@@ -609,20 +609,62 @@ html.m-road .road__svg .r-print.is-on ellipse { animation: step 0.35s cubic-bezi
 .writing__village { position: relative; max-width: 380px; margin: 0 0 6px -4px; }
 .writing__village .sky { max-width: none; }
 .writing__village .sky path, .writing__village .sky circle { stroke-width: 0.7; }
-.sun { position: absolute; left: 92.5%; top: 26%; width: 18%; aspect-ratio: 1; margin: -9% 0 0 -9%; overflow: visible; }
-.sun path { fill: none; stroke: var(--ink); stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
-.sun .sun__disc { fill: var(--p-butter); }
-.sun__rays path { stroke: var(--ochre); stroke-width: 1.4; }
-.sun__rays, .sun__face { transform-box: view-box; transform-origin: 50% 50%; }
+.sun { position: absolute; left: 92.5%; top: 24%; width: 21%; aspect-ratio: 1; margin: -10.5% 0 0 -10.5%; overflow: visible; }
+.sun__disc { fill: #f5b82e; }
+.sun__rays path { fill: none; stroke: #f5b82e; stroke-width: 2.6; stroke-linecap: round; }
+.sun__face ellipse { fill: var(--ink); }
+.sun__face path { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; }
+/* everything turns about the middle of the drawing, which is 0,0 in its own coordinates */
+.sun__body, .sun__rays, .sun__face { transform-origin: 0 0; }
 @media (prefers-reduced-motion: no-preference) {
   .sun { opacity: 0; transform: translateY(26px) scale(0.7); transition: opacity 0.6s ease, transform 1.6s cubic-bezier(.2,.9,.3,1.2); }
   .writing__village.is-up .sun { opacity: 1; transform: none; }
-  .writing__village.is-up .sun__rays { animation: sun-turn 48s linear infinite; }
-  .writing__village.is-up .sun__face { animation: sun-nod 7s ease-in-out 2s infinite; }
-  .sun:hover .sun__rays { animation-duration: 6s; }
+  .writing__village.is-up .sun__body { animation: sun-rock 6s ease-in-out infinite; }
+  .writing__village.is-up .sun__rays { animation: sun-turn 60s linear infinite; }
+  .writing__village.is-up .sun__face { animation: sun-blink 6.5s ease-in-out 2s infinite; }
 }
 @keyframes sun-turn { to { transform: rotate(360deg); } }
-@keyframes sun-nod { 0%, 86%, 100% { transform: none; } 90% { transform: scaleY(0.2); } 94% { transform: rotate(-6deg); } }
+@keyframes sun-rock { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+@keyframes sun-blink { 0%, 90%, 100% { transform: none; } 94% { transform: scaleY(0.15); } }
+
+/* ---------- after the last stop: the jet becomes a paper plane, the dotted line a pencil line, and it lands as a sketchbook page ---------- */
+.handoff { width: min(calc(100% - 2 * var(--gutter)), 680px); margin: -8px auto 8px; }
+.handoff svg { display: block; width: 100%; height: auto; overflow: visible; }
+.handoff path, .handoff ellipse { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ho__dots { stroke: var(--burgundy); stroke-width: 3; stroke-dasharray: 0.01 9; }
+.ho__wipe { stroke: #fff; stroke-width: 14; stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+.ho__pencil { stroke: #4a4744; stroke-width: 1.5; stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+.ho__pencil--2 { stroke-width: 0.8; stroke-opacity: 0.45; }
+.ho__paper { fill: var(--paper) !important; stroke: var(--ink); stroke-width: 1.1; filter: drop-shadow(0 6px 10px rgba(27, 26, 25, 0.12)); }
+.ho__rings { stroke: var(--ink); stroke-width: 1; }
+.ho__wash { fill: var(--p-rose) !important; stroke: none; opacity: 0.9; }
+.ho__doodle { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+.ho__sheet { transform-origin: 62px 76px; }
+.ho__jet path { fill: var(--burgundy); }
+.ho__dart path { fill: var(--paper); stroke: var(--ink); stroke-width: 1.2; }
+.ho__jet, .ho__dart { display: none; }
+@supports (offset-path: path("M0 0 L1 1")) {
+  @media (prefers-reduced-motion: no-preference) {
+    .ho__jet, .ho__dart { display: inline; offset-path: var(--route); offset-rotate: auto; offset-distance: 0%; opacity: 0; }
+    /* waiting to start: nothing drawn yet */
+    .handoff:not(.is-go) :is(.ho__wipe, .ho__pencil, .ho__doodle) { stroke-dashoffset: 1; }
+    .handoff:not(.is-go) .ho__sheet { opacity: 0; }
+    /* 0 to 1.5s the jet and its dots; 1.5 to 5.3s the paper plane and its pencil line, unhurried; then the page */
+    .handoff.is-go .ho__wipe { animation: ho-draw 1.5s cubic-bezier(.4,.1,.6,1) both; }
+    .handoff.is-go .ho__jet { animation: ho-jet 1.5s cubic-bezier(.4,.1,.6,1) both; }
+    .handoff.is-go .ho__dart { animation: ho-dart 3.8s cubic-bezier(.45,.05,.35,1) 1.5s both; }
+    .handoff.is-go .ho__pencil { animation: ho-draw 3.8s cubic-bezier(.45,.05,.35,1) 1.5s both; }
+    .handoff.is-go .ho__sheet { animation: ho-unfold 0.9s cubic-bezier(.3,1.3,.5,1) 5.1s both; }
+    .handoff.is-go .ho__doodle { animation: ho-draw 1.3s cubic-bezier(.45,.1,.3,1) both; animation-delay: calc(5.8s + var(--i) * 0.35s); }
+    .handoff.is-go .ho__wash { animation: ho-wash 1.6s ease 6.4s both; }
+  }
+}
+@keyframes ho-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes ho-jet { 0% { offset-distance: 0%; opacity: 1; } 88% { opacity: 1; transform: none; } 100% { offset-distance: 100%; opacity: 0; transform: scaleY(0.1); } }
+@keyframes ho-dart { 0% { offset-distance: 0%; opacity: 0; transform: scaleY(0.1); } 5% { opacity: 1; transform: none; } 92% { opacity: 1; transform: none; } 100% { offset-distance: 100%; opacity: 0; transform: scale(0.5); } }
+@keyframes ho-unfold { from { opacity: 0; transform: scale(0.12) rotate(24deg); } to { opacity: 1; transform: none; } }
+@keyframes ho-wash { from { opacity: 0; transform: scale(0.6); } to { opacity: 0.9; transform: none; } }
+.ho__wash { transform-box: fill-box; transform-origin: center; }
 
 /* ---------- the editorial look: white page, pastel accents, a little whimsy ---------- */
 .plate { background: var(--paper-deep); border: 0; border-radius: 10px; }

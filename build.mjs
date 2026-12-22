@@ -498,9 +498,21 @@ function renderWriting({ posts, source }) {
       <header class="section__head">
         <div class="writing__village">${skyline({ id: "village" }, "")}
           <svg class="sun" viewBox="-30 -30 60 60" aria-hidden="true" focusable="false">
-            <g class="sun__rays">${Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * Math.PI * 2 + 0.2, r0 = 17.5 + (i % 2) * 1.2, r1 = 23 + ((i * 7) % 3) * 1.6; return `<path d="M${(Math.cos(a) * r0).toFixed(1)} ${(Math.sin(a) * r0).toFixed(1)} L${(Math.cos(a + 0.05) * r1).toFixed(1)} ${(Math.sin(a + 0.05) * r1).toFixed(1)}"/>`; }).join("")}</g>
-            <path class="sun__disc" d="M0 -12.6 C 7.4 -13.2, 13 -7, 12.6 0.4 C 12.9 7.6, 7 13, -0.4 12.5 C -7.6 12.9, -12.9 7.2, -12.5 -0.2 C -12.8 -7.4, -7.2 -12.4, 0 -12.6 Z"/>
-            <g class="sun__face"><path d="M-4.6 -2.2 v2.4 M4.2 -2.4 v2.4"/><path d="M-4.4 3.6 C -1.8 6.6, 2.4 6.4, 4.6 3.2"/></g>
+            <defs>
+              <!-- crayon: a rough edge, and paper showing through in specks -->
+              <filter id="crayon" x="-20%" y="-20%" width="140%" height="140%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="n"/>
+                <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" result="rough"/>
+                <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="3" result="g"/>
+                <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -8 6.1" result="specks"/>
+                <feComposite in="rough" in2="specks" operator="in"/>
+              </filter>
+            </defs>
+            <g class="sun__body">
+              <g class="sun__rays" filter="url(#crayon)">${Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * Math.PI * 2 + 0.3, r0 = 19 + (i % 2), r1 = 24.5 + ((i * 7) % 3); return `<path d="M${(Math.cos(a) * r0).toFixed(1)} ${(Math.sin(a) * r0).toFixed(1)} L${(Math.cos(a) * r1).toFixed(1)} ${(Math.sin(a) * r1).toFixed(1)}"/>`; }).join("")}</g>
+              <path class="sun__disc" filter="url(#crayon)" d="M0.5 -14.6 C 8.6 -15.4, 15.2 -8.4, 14.6 0.6 C 15 9, 8 15, -0.6 14.4 C -8.8 15, -15 8.2, -14.5 -0.4 C -14.9 -8.6, -8.2 -14.2, 0.5 -14.6 Z"/>
+              <g class="sun__face"><ellipse cx="-5" cy="-2.6" rx="1.15" ry="1.5"/><ellipse cx="4.6" cy="-2.9" rx="1.15" ry="1.5"/><ellipse cx="-0.3" cy="0.6" rx="0.8" ry="0.9"/><path d="M-5.2 4.2 C -2.2 7.2, 2.8 7, 5.4 3.6"/></g>
+            </g>
           </svg>
         </div>
         <p class="eyebrow hand">the end of the road, for now</p>
@@ -523,6 +535,42 @@ const HAND_TEXT = [...new Set([
 const absBase = !isPh(site.siteUrl) ? site.siteUrl.replace(/\/$/, "") : (process.env.URL || "").replace(/\/$/, "");
 if (!absBase) warnings.push("siteUrl is a placeholder, so og:image is relative. LinkedIn needs an absolute URL: set siteUrl in content/site.json.");
 const titleBase = `${site.fullName} · Principal Product Manager, Data and AI`;
+
+// After the last stop: the jet comes in on its dotted line, turns into a paper plane, and the line
+// behind it becomes a pencil line. The paper plane loops, lands and unfolds into a sketchbook page,
+// where a few small drawings appear. Without animation: the finished picture.
+function handoff() {
+  const FLY = "M70 0 C 70 46, 130 78, 214 84";
+  const GLIDE = "M214 84 C 268 88, 322 66, 338 100 C 352 132, 300 142, 298 108 C 296 70, 372 62, 420 96 C 450 118, 462 140, 486 150";
+  const doodles = [
+    // a hill with a house and a cypress
+    "M12 96 C 30 78, 52 74, 70 84 S 100 100, 110 92", "M44 78 v-12 l8 -6 l8 6 v13 M50 79 v-6 h4 v6", "M82 88 C 78 76, 80 64, 84 58 C 88 64, 90 76, 86 88",
+    // an olive sprig
+    "M22 50 C 36 44, 50 34, 60 20", "M30 47 c -6 -3 -8 -8 -5 -11 c 4 1 6 6 5 11 M40 41 c 6 1 10 -2 10 -6 c -5 -1 -9 1 -10 6 M47 34 c -6 -2 -8 -7 -6 -10 c 4 1 7 5 6 10 M55 26 c 5 1 9 -2 9 -6 c -4 -1 -8 1 -9 6",
+    // a scribble of handwriting
+    "M14 116 c 4 -6 6 6 10 0 s 6 6 10 0 s 6 6 10 0 s 6 6 10 0 M14 128 c 4 -6 6 6 10 0 s 6 6 10 0 s 6 6 10 0",
+  ];
+  return `<div class="handoff" aria-hidden="true">
+  <svg viewBox="0 0 640 300" focusable="false">
+    <defs>
+      <mask id="ho-fly" maskUnits="userSpaceOnUse" x="0" y="-10" width="640" height="320"><path class="ho__wipe" d="${FLY}" pathLength="1"/></mask>
+      <filter id="pencil" x="-5%" y="-20%" width="110%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5"/></filter>
+    </defs>
+    <path class="ho__dots" d="${FLY}" mask="url(#ho-fly)"/>
+    <g filter="url(#pencil)"><path class="ho__pencil" d="${GLIDE}" pathLength="1"/><path class="ho__pencil ho__pencil--2" d="${GLIDE}" pathLength="1" transform="translate(0.8 1.4)"/></g>
+    <g class="ho__page" transform="translate(470 138) rotate(-5)">
+      <g class="ho__sheet">
+        <path class="ho__paper" d="M0 6 C 40 4, 84 7, 124 5 C 126 52, 123 100, 125 146 C 84 149, 40 145, 1 147 C -1 100, 2 52, 0 6 Z"/>
+        <path class="ho__rings" d="${Array.from({ length: 9 }, (_, i) => `M${10 + i * 13} 1 c -3 3 -3 7 0 9`).join(" ")}"/>
+        <ellipse class="ho__wash" cx="78" cy="46" rx="30" ry="20"/>
+        ${doodles.map((d, i) => `<path class="ho__doodle" d="${d}" pathLength="1" style="--i:${i}"/>`).join("")}
+      </g>
+    </g>
+    <g class="ho__jet" style="--route:path('${FLY}')"><path d="M11 0 L4 -1.5 L-1 -9 L-3.6 -9 L-0.6 -1.7 L-6.2 -1.5 L-8.6 -4.6 L-10.2 -4.6 L-8.8 0 L-10.2 4.6 L-8.6 4.6 L-6.2 1.5 L-0.6 1.7 L-3.6 9 L-1 9 L4 1.5 Z" transform="scale(1.5)"/></g>
+    <g class="ho__dart" style="--route:path('${GLIDE}')"><path d="M-13 4 L15 -1 L-7 -11 L-6 -2 Z M-6 -2 L15 -1 M-6 -2 L-1 6 L1 1.5"/></g>
+  </svg>
+</div>`;
+}
 
 // linked = the road itself runs through this gap (drawn by main.js), so no dotted trail
 const trail = (prefix, flip = false, linked = false) => `<div class="trail${flip ? " trail--flip" : ""}${linked ? " trail--linked" : ""}" aria-hidden="true">
@@ -647,7 +695,7 @@ ${trail(prefix, false, true)}
 </section>
 ${trail(prefix, true, true)}
 ${renderRoad(prefix)}
-${trail(prefix)}
+${handoff()}
 ${renderProjects(prefix)}
 ${renderWriting(feed)}
 ${trail(prefix)}

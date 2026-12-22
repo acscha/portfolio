@@ -476,6 +476,15 @@
     return { len, at };
   }
 
+  // ---------- after the last stop: the jet turns into a paper plane (plays once, when it is in view) ----------
+  const handoff = document.querySelector(".handoff");
+  if (handoff) {
+    if ("IntersectionObserver" in window && !reduce.matches) {
+      const ho = new IntersectionObserver((e) => { if (e[0].isIntersecting) { ho.disconnect(); handoff.classList.add("is-go"); } }, { threshold: 0.55 });
+      ho.observe(handoff);
+    } else handoff.classList.add("is-go");
+  }
+
   // ---------- the village: a small sun comes up over it when it scrolls into view ----------
   const village = document.querySelector(".writing__village");
   if (village) {
