@@ -476,13 +476,17 @@
     return { len, at };
   }
 
-  // ---------- after the last stop: the jet turns into a paper plane (plays once, when it is in view) ----------
+  // ---------- after the last stop: the jet turns into a paper plane (plays once) ----------
+  // In Map view the road's own plane flies on from the last stop to where this scene's dotted line
+  // begins and hands over there (roadDrives). Otherwise the scene starts by itself when it is in view.
   const handoff = document.querySelector(".handoff");
+  let roadDrives = false;
+  const startHandoff = () => { if (handoff) handoff.classList.add("is-go"); };
   if (handoff) {
     if ("IntersectionObserver" in window && !reduce.matches) {
-      const ho = new IntersectionObserver((e) => { if (e[0].isIntersecting) { ho.disconnect(); handoff.classList.add("is-go"); } }, { threshold: 0.55 });
+      const ho = new IntersectionObserver((e) => { if (e[0].isIntersecting && !roadDrives) { ho.disconnect(); startHandoff(); } }, { threshold: 0.55 });
       ho.observe(handoff);
-    } else handoff.classList.add("is-go");
+    } else startHandoff();
   }
 
   // ---------- the village: a small sun comes up over it when it scrolls into view ----------
@@ -600,6 +604,17 @@
         }
         pts.push(b);
       }
+      // ...and on from the last stop to where the paper-plane scene's dotted line begins (70,0 in its drawing)
+      const hs = handoff && !reduce.matches && handoff.querySelector("svg"), last = pins[pins.length - 1];
+      roadDrives = false;
+      if (hs) {
+        const r = hs.getBoundingClientRect(), k = r.width / 640, E = { x: r.left + 70 * k - box.left, y: r.top - box.top };
+        if (r.width && E.y > last.y + 80) {
+          pts.push({ x: last.x + (desktop ? 34 : 0), y: last.y + (E.y - last.y) * 0.45 }, desktop ? { x: E.x + (last.x - E.x) * 0.12, y: E.y - 64 } : { x: last.x + 6, y: E.y - 40 }, E);
+          roadDrives = true;
+          handoff.style.setProperty("--jet", ((desktop ? 1.7 : 1.4) / k).toFixed(3)); // the same size as the road's plane
+        }
+      }
     }
     // Catmull-Rom through every point, as cubic Beziers; it leaves the hero heading straight down
     const P = [{ x: pts[0].x, y: pts[0].y - 60 }, ...pts, pts[pts.length - 1]];
@@ -668,7 +683,7 @@
     svg.replaceChildren();
 
     const defs = el("defs", {}, svg);
-    const m = el("mask", { id: "road-reveal", maskUnits: "userSpaceOnUse", x: 0, y: 0, width: W, height: H }, defs);
+    const m = el("mask", { id: "road-reveal", maskUnits: "userSpaceOnUse", x: 0, y: 0, width: W, height: Math.max(H, pts[pts.length - 1].y + 40) }, defs);
     const scale = desktop ? 1 : 0.72;
     mask = el("path", { d, stroke: "#fff", "stroke-width": 60, fill: "none" }, m);
 
@@ -722,6 +737,7 @@
       return best / length;
     });
     pinAt.forEach((f, i) => (pinAt[i] = { f, el: stopEls[i] }));
+    holdF = roadDrives ? pinAt[pinAt.length - 1].f : 1;
 
     // footprints instead of dots on the leg into any stop marked "walk" in content/road.json
     prints = [];
@@ -761,6 +777,7 @@
 
   let prints = [], depth = [], roadOpen = false, cruise = 380;
   document.addEventListener("plane:landed", (e) => { if (e.detail && e.detail.speed) cruise = Math.max(260, Math.min(520, e.detail.speed)); roadOpen = true; update(); });
+  let holdF = 1; // how far the road goes while the plane waits at the last stop (1: it ends there)
   let pinAt = [], traveler = null, roadPath = null, shown = 0, loop = 0;
   // shown eases toward drawn, so the pen keeps moving a moment after you stop scrolling
   function paint() {
@@ -773,8 +790,10 @@
       const p = roadPath.at(length * shown);
       const q = roadPath.at(length * shown + 2);
       traveler.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${((Math.atan2(q.y - p.y, q.x - p.x) * 180) / Math.PI).toFixed(1)})`);
-      traveler.style.opacity = roadOpen && shown < 0.999 ? "1" : "0"; // lands at Nice
+      if (roadDrives && shown >= 0.999) traveler.style.transition = "none"; // handing over: gone at once, the scene's own jet is there
+      traveler.style.opacity = roadOpen && shown < 0.999 ? "1" : "0"; // lands at Nice, or hands over to the paper-plane scene
     }
+    if (roadDrives && shown >= 0.999) startHandoff();
   }
   // the road draws itself at a steady, unhurried pace (about 450px of road a second),
   // easing in as it reaches where it is going; a fast scroller sees it catch up a moment later
@@ -809,7 +828,9 @@
     const lineY = window.innerHeight * 0.7 - r.top; // the plane flies to about two thirds of the way down the screen
     let lo = 0, hi = depth.length - 1;
     while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (depth[mid] <= lineY) lo = mid; else hi = mid - 1; }
-    const f = depth.length ? (depth[lo] <= lineY ? (lo + 1) / depth.length : 0) : 0;
+    let f = depth.length ? (depth[lo] <= lineY ? (lo + 1) / depth.length : 0) : 0;
+    // the plane waits at the last stop until the paper-plane scene is well on screen, then flies on into it
+    if (roadDrives && handoff.getBoundingClientRect().top > window.innerHeight * 0.5) f = Math.min(f, holdF);
     drawn = Math.max(drawn, Math.min(1, f));
     if (!loop) loop = requestAnimationFrame(tick);
   }

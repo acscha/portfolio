@@ -194,7 +194,7 @@ function skyline(s, prefix, side) {
   const d = [...paths, ...(s.destination ? [HEART] : [])];
   // pathLength="1" lets CSS draw each line on in turn (--i staggers them)
   return `<svg class="sky${post ? " sky--post" : ""}" viewBox="0 0 ${W} 100" style="--n:${d.length + 1}" aria-hidden="true" focusable="false">
-    <g transform="translate(${shift} 0)">${d.map((x, i) => `<path d="${x}" pathLength="1" style="--i:${i}"/>`).join("")}</g>
+    <g transform="translate(${shift} 0)">${d.map((x, i) => (typeof x === "string" ? `<path d="${x}" pathLength="1" style="--i:${i}"/>` : `<path class="sk-${x.c}" d="${x.d}" pathLength="1" style="--i:${i};transform-origin:${x.o.split(" ").map((v) => v + "px").join(" ")}"/>`)).join("")}</g>
     <path d="${ground}" pathLength="1" style="--i:${d.length}"/>${[3, W - 3].map((x) => `<circle cx="${x}" cy="88" r="1.8"/>`).join("")}
     ${post ? signpost(companies, post, post === "right" ? 240 : 0) : ""}</svg>`;
 }
@@ -566,7 +566,7 @@ function handoff() {
         ${doodles.map((d, i) => `<path class="ho__doodle" d="${d}" pathLength="1" style="--i:${i}"/>`).join("")}
       </g>
     </g>
-    <g class="ho__jet" style="--route:path('${FLY}')"><path d="M11 0 L4 -1.5 L-1 -9 L-3.6 -9 L-0.6 -1.7 L-6.2 -1.5 L-8.6 -4.6 L-10.2 -4.6 L-8.8 0 L-10.2 4.6 L-8.6 4.6 L-6.2 1.5 L-0.6 1.7 L-3.6 9 L-1 9 L4 1.5 Z" transform="scale(1.5)"/></g>
+    <g class="ho__jet" style="--route:path('${FLY}')"><path style="transform:scale(var(--jet, 1.5))" d="M11 0 L4 -1.5 L-1 -9 L-3.6 -9 L-0.6 -1.7 L-6.2 -1.5 L-8.6 -4.6 L-10.2 -4.6 L-8.8 0 L-10.2 4.6 L-8.6 4.6 L-6.2 1.5 L-0.6 1.7 L-3.6 9 L-1 9 L4 1.5 Z"/></g>
     <g class="ho__dart" style="--route:path('${GLIDE}')"><path d="M-13 4 L15 -1 L-7 -11 L-6 -2 Z M-6 -2 L15 -1 M-6 -2 L-1 6 L1 1.5"/></g>
   </svg>
 </div>`;

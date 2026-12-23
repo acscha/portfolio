@@ -631,7 +631,7 @@ html.m-road .road__svg .r-print.is-on ellipse { animation: step 0.35s cubic-bezi
 .handoff { width: min(calc(100% - 2 * var(--gutter)), 680px); margin: -8px auto 8px; }
 .handoff svg { display: block; width: 100%; height: auto; overflow: visible; }
 .handoff path, .handoff ellipse { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.ho__dots { stroke: var(--burgundy); stroke-width: 3; stroke-dasharray: 0.01 9; }
+.ho__dots { stroke: var(--burgundy); stroke-width: 3; stroke-dasharray: 0.01 9; vector-effect: non-scaling-stroke; } /* same dots as the road, at any size */
 .ho__wipe { stroke: #fff; stroke-width: 14; stroke-dasharray: 1 1; stroke-dashoffset: 0; }
 .ho__pencil { stroke: #4a4744; stroke-width: 1.5; stroke-dasharray: 1 1; stroke-dashoffset: 0; }
 .ho__pencil--2 { stroke-width: 0.8; stroke-opacity: 0.45; }
@@ -726,3 +726,24 @@ a:hover { color: var(--accent); }
 @media (max-width: 639px) { .stats--results { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 20px; } }
 /* the one result shown under a role on the map */
 .role .role__win { margin-top: 8px; padding-left: 10px; border-left: 2px solid var(--burgundy); font-size: 0.86rem; line-height: 1.4; max-width: 34ch; }
+
+/* ---------- the sketches come alive while the visitor points at a stop (or has it open) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .sk-wheel { animation: sk-turn 16s linear infinite paused; }
+  .sk-birds { animation: sk-birds 4.5s ease-in-out infinite alternate paused; }
+  .sk-cloud { animation: sk-cloud 7s ease-in-out infinite alternate paused; }
+  .sk-water { animation: sk-water 2.2s ease-in-out infinite alternate paused; }
+  .sk-boat { animation: sk-bob 2.2s ease-in-out infinite alternate paused; }
+  .sk-palm { animation: sk-sway 2.8s ease-in-out infinite alternate paused; }
+  .sk-sun { animation: sk-swell 2.6s ease-in-out infinite alternate paused; }
+  .sk-heart { animation: sk-beat 1.3s ease-in-out infinite paused; }
+  :is(.sign:hover, .sign:focus-within, .panel[open], .writing__village:hover) :is(.sk-wheel, .sk-birds, .sk-cloud, .sk-water, .sk-boat, .sk-palm, .sk-sun, .sk-heart) { animation-play-state: running; }
+}
+@keyframes sk-turn { to { transform: rotate(360deg); } }
+@keyframes sk-birds { from { transform: none; } to { transform: translate(12px, -4px); } }
+@keyframes sk-cloud { from { transform: translateX(-5px); } to { transform: translateX(7px); } }
+@keyframes sk-water { from { transform: translateX(-2.5px); } to { transform: translateX(2.5px); } }
+@keyframes sk-bob { from { transform: rotate(-5deg) translateY(0.4px); } to { transform: rotate(5deg) translateY(-0.6px); } }
+@keyframes sk-sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+@keyframes sk-swell { from { transform: none; } to { transform: scale(1.14); } }
+@keyframes sk-beat { 0%, 40%, 100% { transform: none; } 15% { transform: scale(1.3); } 28% { transform: scale(1.08); } }
